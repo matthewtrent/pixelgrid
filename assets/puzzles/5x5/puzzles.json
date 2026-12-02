@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "puzzles": [
+    {
+      "id": "5x5-001",
+      "name": "Mug",
+      "creator": "Matthew",
+      "solution": ["11100", "11111", "11101", "11111", "11100"]
+    },
+    {
+      "id": "5x5-002",
+      "name": "Small Boat",
+      "creator": "Matthew",
+      "solution": ["00100", "01100", "00100", "11111", "01110"]
+    },
+    {
+      "id": "5x5-003",
+      "name": "Sun",
+      "creator": "Matthew",
+      "solution": ["10101", "01110", "11011", "01110", "10101"]
+    }
+  ]
+}
