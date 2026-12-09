@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/puzzle.dart';
+import '../providers/progress_provider.dart';
 import '../providers/puzzle_library_provider.dart';
 import '../widgets/app_bottom_bar.dart';
 import 'puzzle_screen.dart';
@@ -72,6 +73,9 @@ class _PuzzleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final progress = context.watch<ProgressProvider>();
+    final completed = progress.isCompleted(puzzle.id);
+    final inProgress = progress.isInProgress(puzzle.id);
     return InkWell(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => PuzzleScreen(puzzle: puzzle)),
@@ -86,7 +90,19 @@ class _PuzzleTile extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border.all(color: scheme.outline),
               ),
-              child: Icon(Icons.grid_on, color: scheme.outline),
+              child: completed
+                  ? Icon(
+                      Icons.check_circle,
+                      key: Key('completed-${puzzle.id}'),
+                      color: scheme.primary,
+                    )
+                  : inProgress
+                  ? Icon(
+                      Icons.timelapse,
+                      key: Key('in-progress-${puzzle.id}'),
+                      color: scheme.tertiary,
+                    )
+                  : Icon(Icons.grid_on, color: scheme.outline),
             ),
             const SizedBox(height: 4),
             Text(

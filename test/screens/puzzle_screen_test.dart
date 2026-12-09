@@ -6,13 +6,33 @@ import 'package:pixelgrid/services/app_database.dart';
 import 'package:pixelgrid/widgets/game_board.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+/// Lets database writes started by the app finish. sqflite_common_ffi does
+/// real work on another isolate, and its replies are handled in the fake-time
+/// zone, so real waits and pumps have to alternate.
+Future<void> drain(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+}
+
+/// Pumps a few frames. pumpAndSettle cannot be used once a puzzle is open,
+/// because the game clock keeps scheduling frames.
+Future<void> frames(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(() async {
     await tester.pump();
     await Future<void>.delayed(const Duration(milliseconds: 250));
     await tester.pump();
   });
-  await tester.pumpAndSettle();
+  await frames(tester);
 }
 
 void main() {
@@ -61,6 +81,8 @@ void main() {
     expect(find.text('Creator: Matthew'), findsOneWidget);
     expect(find.byKey(GameBoard.boardKey), findsOneWidget);
     expect(find.byKey(const Key('mode-toggle')), findsOneWidget);
+
+    await drain(tester);
   });
 
   testWidgets('mode toggle switches between fill and mark', (tester) async {
@@ -71,6 +93,8 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.close), findsOneWidget);
     expect(find.byIcon(Icons.square), findsNothing);
+
+    await drain(tester);
   });
 
   testWidgets('solving the puzzle shows the completion dialog', (tester) async {
@@ -84,10 +108,12 @@ void main() {
         }
       }
     }
-    await tester.pumpAndSettle();
+    await frames(tester);
 
     expect(find.text('Puzzle complete!'), findsOneWidget);
-    expect(find.text('You solved Sun.'), findsOneWidget);
+    expect(find.textContaining('You solved Sun in 0:00:'), findsOneWidget);
+
+    await drain(tester);
   });
 
   testWidgets('Close dismisses the completion dialog', (tester) async {
@@ -100,11 +126,13 @@ void main() {
         }
       }
     }
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(find.text('Puzzle complete!'), findsOneWidget);
     await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(find.text('Puzzle complete!'), findsNothing);
+
+    await drain(tester);
   });
 
   testWidgets('Back to puzzles returns to Puzzle Select', (tester) async {
@@ -117,11 +145,13 @@ void main() {
         }
       }
     }
-    await tester.pumpAndSettle();
+    await frames(tester);
     await tester.tap(find.text('Back to puzzles'));
-    await tester.pumpAndSettle();
+    await frames(tester);
 
     expect(find.text('Puzzle Select'), findsOneWidget);
+
+    await drain(tester);
   });
 
   testWidgets('an extra filled cell does not complete the puzzle', (
@@ -137,11 +167,13 @@ void main() {
         }
       }
     }
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(find.text('Puzzle complete!'), findsNothing);
 
     await tester.tapAt(cellPosition(tester, sun, 0, 1)); // remove it
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(find.text('Puzzle complete!'), findsOneWidget);
+
+    await drain(tester);
   });
 }

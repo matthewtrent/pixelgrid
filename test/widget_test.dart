@@ -5,6 +5,26 @@ import 'package:pixelgrid/services/app_database.dart';
 import 'package:pixelgrid/widgets/game_board.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+/// Lets database writes started by the app finish. sqflite_common_ffi does
+/// real work on another isolate, and its replies are handled in the fake-time
+/// zone, so real waits and pumps have to alternate.
+Future<void> drain(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+}
+
+/// Pumps a few frames. pumpAndSettle cannot be used once a puzzle is open,
+/// because the game clock keeps scheduling frames.
+Future<void> frames(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
 /// sqflite_common_ffi runs on real isolates, so database work has to happen
 /// outside the fake-async zone that testWidgets uses.
 Future<void> settle(WidgetTester tester) async {
@@ -13,7 +33,7 @@ Future<void> settle(WidgetTester tester) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
     await tester.pump();
   });
-  await tester.pumpAndSettle();
+  await frames(tester);
 }
 
 void main() {
@@ -41,6 +61,8 @@ void main() {
       find.widgetWithText(OutlinedButton, 'Resume'),
     );
     expect(resume.onPressed, isNull);
+
+    await drain(tester);
   });
 
   for (final entry in {
@@ -90,6 +112,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.home));
     await settle(tester);
     expect(find.text('PixelGrid'), findsOneWidget);
+
+    await drain(tester);
   });
 
   testWidgets('Settings toggle is saved to the database', (tester) async {
@@ -123,5 +147,7 @@ void main() {
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
       isTrue,
     );
+
+    await drain(tester);
   });
 }

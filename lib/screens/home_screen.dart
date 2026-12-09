@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/progress_provider.dart';
+import '../providers/puzzle_library_provider.dart';
 
 import 'how_to_play_screen.dart';
+import 'puzzle_screen.dart';
 import 'puzzle_select_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -14,6 +19,11 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The most recently played unfinished puzzle, if it still exists.
+    final resumeId = context.watch<ProgressProvider>().resumePuzzleId;
+    final resume = resumeId == null
+        ? null
+        : context.watch<PuzzleLibraryProvider>().byId(resumeId);
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -59,11 +69,12 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  // Disabled until progress is saved (Task 6).
-                  const Expanded(
+                  Expanded(
                     child: OutlinedButton(
-                      onPressed: null,
-                      child: Text('Resume'),
+                      onPressed: resume == null
+                          ? null
+                          : () => _open(context, PuzzleScreen(puzzle: resume)),
+                      child: const Text('Resume'),
                     ),
                   ),
                 ],

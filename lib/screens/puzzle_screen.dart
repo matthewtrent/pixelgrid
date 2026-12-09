@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/puzzle.dart';
+import '../models/time_format.dart';
 import '../providers/game_provider.dart';
+import '../providers/progress_provider.dart';
+import '../services/route_observer.dart';
 import '../services/settings_dao.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/game_board.dart';
@@ -16,40 +21,162 @@ class PuzzleScreen extends StatefulWidget {
   State<PuzzleScreen> createState() => _PuzzleScreenState();
 }
 
-class _PuzzleScreenState extends State<PuzzleScreen> {
-  late final GameProvider _game = GameProvider(widget.puzzle);
-  bool _dialogShown = false;
+class _PuzzleScreenState extends State<PuzzleScreen>
+    with WidgetsBindingObserver, RouteAware {
+  late final ProgressProvider _progress;
+  late final GameProvider _game;
+
+  /// Seconds of play already written to the database.
+  late int _savedElapsed;
+
+  /// True when this puzzle was already solved. A replay starts blank and is
+  /// not saved as in-progress, so the completed record is kept.
+  late final bool _replay;
+
+  /// True once an in-progress row exists for this puzzle.
+  late bool _hasRow;
+
+  bool _completionHandled = false;
+  bool _coveredByRoute = false;
+  bool _inBackground = false;
+  PageRoute<dynamic>? _subscribedRoute;
 
   @override
   void initState() {
     super.initState();
+    _progress = context.read<ProgressProvider>();
+    final saved = _progress.of(widget.puzzle.id);
+    _replay = saved?.isCompleted ?? false;
+    final resume = saved != null && saved.isInProgress ? saved : null;
+    _hasRow = resume != null;
+    _game = GameProvider(
+      widget.puzzle,
+      savedGrid: resume?.gridJson,
+      elapsedSeconds: resume?.elapsedSeconds ?? 0,
+    );
+    _savedElapsed = _game.elapsedSeconds;
+    _game.onCheckpoint = _save;
     _game.addListener(_onGameChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _game.resumeClock();
     context.read<SettingsDao>().getBool(SettingsDao.showMistakes).then((value) {
       if (mounted) _game.showMistakes = value;
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute && route != _subscribedRoute) {
+      _subscribedRoute = route;
+      routeObserver.subscribe(this, route);
+    }
+  }
+
+  @override
   void dispose() {
+    routeObserver.unsubscribe(this);
+    WidgetsBinding.instance.removeObserver(this);
     _game.removeListener(_onGameChanged);
+    // Notifying other screens while the tree is being torn down is not
+    // allowed, so the save is deferred a moment.
+    _save(deferNotify: true);
     _game.dispose();
     super.dispose();
   }
 
+  // --- clock: runs only while this screen is visible and in the foreground ---
+
+  @override
+  void didPushNext() {
+    _coveredByRoute = true;
+    _syncClock();
+  }
+
+  @override
+  void didPopNext() {
+    _coveredByRoute = false;
+    _syncClock();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _inBackground = state != AppLifecycleState.resumed;
+    _syncClock();
+  }
+
+  void _syncClock() {
+    if (_game.isComplete) return;
+    if (_coveredByRoute || _inBackground) {
+      _game.pauseClock();
+      _save();
+    } else {
+      _game.resumeClock();
+    }
+  }
+
+  // --- saving ----------------------------------------------------------------
+
+  /// Writes the grid and time. Safe to call at any time and more than once.
+  void _save({bool deferNotify = false}) {
+    if (_game.isComplete) return;
+    final played = _game.elapsedSeconds - _savedElapsed;
+    _savedElapsed = _game.elapsedSeconds;
+
+    final VoidCallback write;
+    if (!_replay && (_hasRow || !_game.isBlank)) {
+      _hasRow = true;
+      final grid = _game.gridJson;
+      final elapsed = _game.elapsedSeconds;
+      write = () => unawaited(
+        _progress.saveInProgress(
+          puzzleId: widget.puzzle.id,
+          size: widget.puzzle.size,
+          gridJson: grid,
+          elapsedSeconds: elapsed,
+          playedSeconds: played,
+        ),
+      );
+    } else if (played > 0) {
+      write = () => unawaited(_progress.addPlayTime(played));
+    } else {
+      return;
+    }
+    if (deferNotify) {
+      scheduleMicrotask(write);
+    } else {
+      write();
+    }
+  }
+
   void _onGameChanged() {
-    if (!_game.isComplete || _dialogShown) return;
-    _dialogShown = true;
+    if (!_game.isComplete || _completionHandled) return;
+    _completionHandled = true;
+    final played = _game.elapsedSeconds - _savedElapsed;
+    _savedElapsed = _game.elapsedSeconds;
+    final result = _progress.completePuzzle(
+      puzzleId: widget.puzzle.id,
+      size: widget.puzzle.size,
+      elapsedSeconds: _game.elapsedSeconds,
+      playedSeconds: played,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showCompleteDialog();
+      if (mounted) _showCompleteDialog(result);
     });
   }
 
-  Future<void> _showCompleteDialog() async {
+  Future<void> _showCompleteDialog(CompletionResult result) async {
     final backToList = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Puzzle complete!'),
-        content: Text('You solved ${widget.puzzle.name}.'),
+        content: Text(
+          'You solved ${widget.puzzle.name} in '
+          '${formatClock(result.elapsedSeconds)}.'
+          '${result.isNewBest ? '\nNew best time!' : ''}'
+          '\nBest: ${formatClock(result.bestSeconds)}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -81,8 +208,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                   Flexible(
                     child: Text(puzzle.name, style: textTheme.titleLarge),
                   ),
-                  // Placeholder until the timer arrives in Task 6.
-                  Text('0:00:00', style: textTheme.titleLarge),
+                  ListenableBuilder(
+                    listenable: _game,
+                    builder: (context, _) => Text(
+                      formatClock(_game.elapsedSeconds),
+                      key: const Key('puzzle-timer'),
+                      style: textTheme.titleLarge,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/cell_state.dart';
@@ -19,13 +22,25 @@ enum _Axis { horizontal, vertical }
 ///   marking skips filled cells. Only the first cell is always changed.
 /// - [upgradeStrokeToMark] turns a fill stroke that has not moved into a mark
 ///   stroke. The widget calls it on long-press.
+///
+/// The provider also keeps the play clock. [resumeClock] and [pauseClock]
+/// start and stop a one-second timer; [tick] adds one second. The grid can be
+/// saved with [gridJson] and restored through the constructor.
 class GameProvider extends ChangeNotifier {
-  GameProvider(this.puzzle, {bool showMistakes = true})
-    : _cells = List.generate(
-        puzzle.size,
-        (_) => List.filled(puzzle.size, CellState.empty),
-      ) {
+  /// [savedGrid] is a value from [gridJson]. It is ignored if it does not fit
+  /// this puzzle. [elapsedSeconds] is the time already spent on it.
+  GameProvider(
+    this.puzzle, {
+    bool showMistakes = true,
+    String? savedGrid,
+    int elapsedSeconds = 0,
+  }) : _cells = List.generate(
+         puzzle.size,
+         (_) => List.filled(puzzle.size, CellState.empty),
+       ),
+       _elapsed = elapsedSeconds < 0 ? 0 : elapsedSeconds {
     _showMistakes = showMistakes;
+    if (savedGrid != null) _restore(savedGrid);
   }
 
   final Puzzle puzzle;
@@ -58,6 +73,80 @@ class GameProvider extends ChangeNotifier {
   }
 
   bool _complete = false;
+
+  /// Called after a stroke that leaves the puzzle unfinished, and every
+  /// [checkpointEvery] seconds of play. The screen uses it to save progress.
+  VoidCallback? onCheckpoint;
+
+  static const checkpointEvery = 10;
+
+  // --- clock ----------------------------------------------------------------
+
+  int _elapsed;
+  Timer? _timer;
+
+  /// Seconds spent on this puzzle, including earlier sessions.
+  int get elapsedSeconds => _elapsed;
+
+  bool get clockRunning => _timer != null;
+
+  /// Starts the clock. Does nothing if it is running or the puzzle is done.
+  void resumeClock() {
+    if (_timer != null || _complete) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+  }
+
+  void pauseClock() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Adds one second. Public so tests can drive the clock directly.
+  void tick() {
+    if (_complete) return;
+    _elapsed++;
+    notifyListeners();
+    if (_elapsed % checkpointEvery == 0) onCheckpoint?.call();
+  }
+
+  // --- saving ---------------------------------------------------------------
+
+  /// The grid as JSON: one string per row, `0` empty, `1` filled, `2` marked.
+  String get gridJson =>
+      jsonEncode([for (final row in _cells) row.map((c) => c.index).join()]);
+
+  /// True when no cell has been touched.
+  bool get isBlank =>
+      _cells.every((row) => row.every((c) => c == CellState.empty));
+
+  void _restore(String source) {
+    try {
+      final decoded = jsonDecode(source);
+      if (decoded is! List || decoded.length != size) return;
+      final restored = <List<CellState>>[];
+      for (final row in decoded) {
+        if (row is! String || row.length != size) return;
+        final cells = <CellState>[];
+        for (final unit in row.codeUnits) {
+          final index = unit - 0x30;
+          if (index < 0 || index >= CellState.values.length) return;
+          cells.add(CellState.values[index]);
+        }
+        restored.add(cells);
+      }
+      for (var r = 0; r < size; r++) {
+        _cells[r].setAll(0, restored[r]);
+      }
+    } on FormatException {
+      // Corrupt save: start from a blank grid.
+    }
+  }
+
+  @override
+  void dispose() {
+    pauseClock();
+    super.dispose();
+  }
 
   /// True once the filled cells match the solution. Input is locked after.
   bool get isComplete => _complete;
@@ -140,8 +229,12 @@ class GameProvider extends ChangeNotifier {
     if (!_stroking) return;
     _stroking = false;
     _undo.clear();
-    if (_matchesSolution()) _complete = true;
+    if (_matchesSolution()) {
+      _complete = true;
+      pauseClock();
+    }
     notifyListeners();
+    if (!_complete) onCheckpoint?.call();
   }
 
   // --- helpers ----------------------------------------------------------------

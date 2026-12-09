@@ -46,7 +46,16 @@ class PuzzleLibraryProvider extends ChangeNotifier {
       _puzzles = const [];
       _error = e;
     }
+    if (_disposed) return;
     _loading = false;
     notifyListeners();
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
