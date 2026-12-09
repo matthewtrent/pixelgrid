@@ -71,17 +71,20 @@ void main() {
     expect(find.text('5x5'), findsOneWidget);
     expect(find.text('10x10'), findsOneWidget);
     expect(find.text('15x15'), findsOneWidget);
+    expect(find.text('Mug'), findsOneWidget);
+    expect(find.text('Medium Boat'), findsOneWidget);
 
-    await tester.tap(find.text('Sample 5x5'));
+    await tester.tap(find.text('Mug'));
     await settle(tester);
-    expect(find.text('Grid coming soon'), findsOneWidget);
+    expect(find.text('Mug'), findsWidgets);
+    expect(find.text('5x5 grid coming soon'), findsOneWidget);
 
     // Bottom bar: Settings opens, X returns to the puzzle.
     await tester.tap(find.text('Settings'));
     await settle(tester);
     await tester.tap(find.byIcon(Icons.close));
     await settle(tester);
-    expect(find.text('Grid coming soon'), findsOneWidget);
+    expect(find.text('5x5 grid coming soon'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.home));
     await settle(tester);

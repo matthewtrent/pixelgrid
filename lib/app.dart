@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'providers/puzzle_library_provider.dart';
 import 'screens/home_screen.dart';
 import 'services/app_database.dart';
+import 'services/puzzle_repository.dart';
 import 'services/settings_dao.dart';
 import 'theme/app_theme.dart';
 
 class PixelGridApp extends StatelessWidget {
-  const PixelGridApp({super.key, required this.database});
+  const PixelGridApp({super.key, required this.database, this.repository});
 
   final AppDatabase database;
+
+  /// Defaults to the bundled-assets repository. Tests can pass a fake.
+  final PuzzleRepository? repository;
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +22,10 @@ class PixelGridApp extends StatelessWidget {
       providers: [
         Provider<AppDatabase>.value(value: database),
         Provider<SettingsDao>.value(value: database.settings),
+        ChangeNotifierProvider<PuzzleLibraryProvider>(
+          create: (_) =>
+              PuzzleLibraryProvider(repository ?? PuzzleRepository())..load(),
+        ),
       ],
       child: MaterialApp(
         title: 'PixelGrid',
