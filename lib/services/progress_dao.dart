@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/puzzle_progress.dart';
+import '../models/size_stats.dart';
 
 /// Reads and writes `puzzle_progress`, and the total play time kept in the
 /// `settings` table.
@@ -57,6 +58,30 @@ class ProgressDao {
       whereArgs: [totalPlaySecondsKey],
     );
     return rows.isEmpty ? 0 : int.tryParse(rows.first['value'] as String) ?? 0;
+  }
+
+  /// Completed count, fastest and average best time for each size that has at
+  /// least one completed puzzle, smallest size first.
+  ///
+  /// Average is over each puzzle's best time, so replaying one puzzle many
+  /// times does not skew it.
+  Future<List<SizeStats>> statsBySize() async {
+    final rows = await _db.rawQuery(
+      'SELECT size, COUNT(*) AS completed, MIN(best_seconds) AS fastest, '
+      'AVG(best_seconds) AS average '
+      'FROM puzzle_progress WHERE state = ? '
+      'GROUP BY size ORDER BY size',
+      [_completed],
+    );
+    return [
+      for (final row in rows)
+        SizeStats(
+          size: row['size'] as int,
+          completed: row['completed'] as int,
+          fastestSeconds: row['fastest'] as int?,
+          averageSeconds: (row['average'] as num?)?.round(),
+        ),
+    ];
   }
 
   /// Saves the grid and time of an unfinished puzzle. Does nothing to a

@@ -66,7 +66,7 @@ void main() {
   });
 
   for (final entry in {
-    'Stats': 'Stats coming soon',
+    'Stats': 'Total play time:',
     'Settings': 'Placeholder toggle (temporary)',
     'How to Play': 'How to play coming soon',
   }.entries) {
