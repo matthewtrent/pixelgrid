@@ -8,14 +8,19 @@ class AppTheme {
 
   static const Color defaultSeed = Colors.deepPurple;
 
-  static ThemeData light([Color seed = defaultSeed]) => _build(seed, Brightness.light);
+  static ThemeData light([Color seed = defaultSeed]) =>
+      _build(seed, Brightness.light);
 
-  static ThemeData dark([Color seed = defaultSeed]) => _build(seed, Brightness.dark);
+  static ThemeData dark([Color seed = defaultSeed]) =>
+      _build(seed, Brightness.dark);
 
   static ThemeData _build(Color seed, Brightness brightness) {
     return ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: brightness),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: seed,
+        brightness: brightness,
+      ),
     );
   }
 }

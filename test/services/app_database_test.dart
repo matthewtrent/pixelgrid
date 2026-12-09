@@ -8,10 +8,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  Future<AppDatabase> openMemory() => AppDatabase.open(
-        path: inMemoryDatabasePath,
-        factory: databaseFactoryFfi,
-      );
+  Future<AppDatabase> openMemory() =>
+      AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi);
 
   group('schema', () {
     test('creates the three tables', () async {
@@ -20,16 +18,19 @@ void main() {
         "SELECT name FROM sqlite_master WHERE type = 'table' "
         "AND name NOT LIKE 'sqlite_%' ORDER BY name",
       );
-      expect(
-        rows.map((r) => r['name']),
-        ['puzzle_cache', 'puzzle_progress', 'settings'],
-      );
+      expect(rows.map((r) => r['name']), [
+        'puzzle_cache',
+        'puzzle_progress',
+        'settings',
+      ]);
       await database.close();
     });
 
     test('puzzle_progress has the planned columns', () async {
       final database = await openMemory();
-      final rows = await database.db.rawQuery('PRAGMA table_info(puzzle_progress)');
+      final rows = await database.db.rawQuery(
+        'PRAGMA table_info(puzzle_progress)',
+      );
       expect(rows.map((r) => r['name']), [
         'puzzle_id',
         'size',
@@ -79,6 +80,12 @@ void main() {
       expect(await dao.getBool(SettingsDao.placeholderToggle), isFalse);
     });
 
+    test('show_mistakes defaults to on', () async {
+      expect(await dao.getBool(SettingsDao.showMistakes), isTrue);
+      await dao.setBool(SettingsDao.showMistakes, false);
+      expect(await dao.getBool(SettingsDao.showMistakes), isFalse);
+    });
+
     test('returns null for an unknown key with no row', () async {
       expect(await dao.get('no_such_key'), isNull);
     });
@@ -104,12 +111,21 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     final path = '${dir.path}/test.db';
 
-    final first = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
+    final first = await AppDatabase.open(
+      path: path,
+      factory: databaseFactoryFfi,
+    );
     await first.settings.setBool(SettingsDao.placeholderToggle, true);
     await first.close();
 
-    final second = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
-    expect(await second.settings.getBool(SettingsDao.placeholderToggle), isTrue);
+    final second = await AppDatabase.open(
+      path: path,
+      factory: databaseFactoryFfi,
+    );
+    expect(
+      await second.settings.getBool(SettingsDao.placeholderToggle),
+      isTrue,
+    );
     await second.close();
   });
 }

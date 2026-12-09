@@ -16,8 +16,9 @@ List<int> computeLineClue(List<bool> line) {
 }
 
 /// Clues for every row of [grid], top to bottom.
-List<List<int>> computeRowClues(List<List<bool>> grid) =>
-    [for (final row in grid) computeLineClue(row)];
+List<List<int>> computeRowClues(List<List<bool>> grid) => [
+  for (final row in grid) computeLineClue(row),
+];
 
 /// Clues for every column of [grid], left to right.
 List<List<int>> computeColumnClues(List<List<bool>> grid) {

@@ -118,7 +118,9 @@ class PuzzleManifest {
   ) {
     final value = map[key];
     if (value is! String || value.trim().isEmpty) {
-      throw ManifestFormatException('$where: "$key" must be a non-empty string.');
+      throw ManifestFormatException(
+        '$where: "$key" must be a non-empty string.',
+      );
     }
     return value.trim();
   }

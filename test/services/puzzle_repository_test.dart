@@ -31,27 +31,38 @@ String manifest(List<Map<String, Object>> puzzles) =>
     jsonEncode({'version': 1, 'puzzles': puzzles});
 
 Map<String, Object> entry(String id, int size) => {
-      'id': id,
-      'name': id,
-      'creator': 'Matthew',
-      'solution': List.filled(size, '1' * size),
-    };
+  'id': id,
+  'name': id,
+  'creator': 'Matthew',
+  'solution': List.filled(size, '1' * size),
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('bundled assets', () {
-    test('every bundled solution has the right dimensions and ids are unique', () async {
-      final puzzles = await PuzzleRepository().loadBundled();
+    test(
+      'every bundled solution has the right dimensions and ids are unique',
+      () async {
+        final puzzles = await PuzzleRepository().loadBundled();
 
-      expect(puzzles, isNotEmpty);
-      expect(puzzles.map((p) => p.id).toSet().length, puzzles.length);
-      for (final p in puzzles) {
-        expect(p.solution.length, p.size, reason: p.id);
-        expect(p.solution.every((row) => row.length == p.size), isTrue, reason: p.id);
-        expect(p.id.startsWith(p.sizeLabel), isTrue, reason: '${p.id} id prefix');
-      }
-    });
+        expect(puzzles, isNotEmpty);
+        expect(puzzles.map((p) => p.id).toSet().length, puzzles.length);
+        for (final p in puzzles) {
+          expect(p.solution.length, p.size, reason: p.id);
+          expect(
+            p.solution.every((row) => row.length == p.size),
+            isTrue,
+            reason: p.id,
+          );
+          expect(
+            p.id.startsWith(p.sizeLabel),
+            isTrue,
+            reason: '${p.id} id prefix',
+          );
+        }
+      },
+    );
 
     test('contains the three sizes, smallest first', () async {
       final puzzles = await PuzzleRepository().loadBundled();
@@ -62,18 +73,21 @@ void main() {
   });
 
   group('discovery', () {
-    test('finds manifests in any size folder and ignores other files', () async {
-      final repo = PuzzleRepository(
-        bundle: FakeBundle({
-          'assets/puzzles/3x3/puzzles.json': manifest([entry('3x3-001', 3)]),
-          'assets/puzzles/2x2/puzzles.json': manifest([entry('2x2-001', 2)]),
-          'assets/puzzles/2x2/old_nonogram.json': 'not a manifest',
-          'assets/audio/music.mp3': 'x',
-        }),
-      );
-      final puzzles = await repo.loadBundled();
-      expect(puzzles.map((p) => p.id), ['2x2-001', '3x3-001']);
-    });
+    test(
+      'finds manifests in any size folder and ignores other files',
+      () async {
+        final repo = PuzzleRepository(
+          bundle: FakeBundle({
+            'assets/puzzles/3x3/puzzles.json': manifest([entry('3x3-001', 3)]),
+            'assets/puzzles/2x2/puzzles.json': manifest([entry('2x2-001', 2)]),
+            'assets/puzzles/2x2/old_nonogram.json': 'not a manifest',
+            'assets/audio/music.mp3': 'x',
+          }),
+        );
+        final puzzles = await repo.loadBundled();
+        expect(puzzles.map((p) => p.id), ['2x2-001', '3x3-001']);
+      },
+    );
 
     test('sorts by size then id', () async {
       final repo = PuzzleRepository(
@@ -119,7 +133,11 @@ void main() {
       expect(provider.isLoading, isFalse);
       expect(provider.error, isNull);
       expect(provider.bySize.keys.toList(), [5, 10, 15]);
-      expect(provider.bySize[5]!.map((p) => p.name), ['Mug', 'Small Boat', 'Sun']);
+      expect(provider.bySize[5]!.map((p) => p.name), [
+        'Mug',
+        'Small Boat',
+        'Sun',
+      ]);
       expect(provider.byId('15x15-001')?.name, 'Goblet');
       expect(provider.byId('missing'), isNull);
     });

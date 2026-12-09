@@ -11,7 +11,9 @@ class PuzzleRepository {
 
   /// One manifest per size folder, e.g. `assets/puzzles/5x5/puzzles.json`.
   /// Matching by pattern means a new size folder is picked up automatically.
-  static final _manifestPattern = RegExp(r'^assets/puzzles/[^/]+/puzzles\.json$');
+  static final _manifestPattern = RegExp(
+    r'^assets/puzzles/[^/]+/puzzles\.json$',
+  );
 
   /// Reads every bundled manifest. Returns puzzles sorted by size, then id.
   ///

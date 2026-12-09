@@ -7,11 +7,11 @@ class Puzzle {
     required this.name,
     required this.creator,
     required List<List<bool>> solution,
-  })  : solution = List.unmodifiable(
-          solution.map((row) => List<bool>.unmodifiable(row)),
-        ),
-        assert(solution.isNotEmpty),
-        assert(solution.every((row) => row.length == solution.length));
+  }) : solution = List.unmodifiable(
+         solution.map((row) => List<bool>.unmodifiable(row)),
+       ),
+       assert(solution.isNotEmpty),
+       assert(solution.every((row) => row.length == solution.length));
 
   final String id;
   final String name;
@@ -29,11 +29,11 @@ class Puzzle {
   /// Difficulty is decided by size alone. Sizes without a name get their size
   /// label, so a new size becomes its own tier automatically.
   String get difficulty => switch (size) {
-        5 => 'Easy',
-        10 => 'Medium',
-        15 => 'Hard',
-        _ => sizeLabel,
-      };
+    5 => 'Easy',
+    10 => 'Medium',
+    15 => 'Hard',
+    _ => sizeLabel,
+  };
 
   /// Clues for each row, top to bottom.
   List<List<int>> get rowClues => computeRowClues(solution);

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
 import 'package:pixelgrid/services/app_database.dart';
+import 'package:pixelgrid/widgets/game_board.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// sqflite_common_ffi runs on real isolates, so database work has to happen
@@ -77,14 +78,14 @@ void main() {
     await tester.tap(find.text('Mug'));
     await settle(tester);
     expect(find.text('Mug'), findsWidgets);
-    expect(find.text('5x5 grid coming soon'), findsOneWidget);
+    expect(find.byKey(GameBoard.boardKey), findsOneWidget);
 
     // Bottom bar: Settings opens, X returns to the puzzle.
     await tester.tap(find.text('Settings'));
     await settle(tester);
     await tester.tap(find.byIcon(Icons.close));
     await settle(tester);
-    expect(find.text('5x5 grid coming soon'), findsOneWidget);
+    expect(find.byKey(GameBoard.boardKey), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.home));
     await settle(tester);

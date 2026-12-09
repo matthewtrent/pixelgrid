@@ -16,15 +16,23 @@ Map<String, Object?> entry({
   String name = 'Test',
   Object? creator = 'Matthew',
   Object? solution = const ['01010', '11111', '11111', '01110', '00100'],
-}) =>
-    {'id': id, 'name': name, 'creator': creator, 'solution': solution};
+}) => {'id': id, 'name': name, 'creator': creator, 'solution': solution};
 
 void main() {
   group('computeLineClue', () {
-    test('empty line is [0]', () => expect(computeLineClue(line('00000')), [0]));
-    test('full line is one run', () => expect(computeLineClue(line('11111')), [5]));
+    test(
+      'empty line is [0]',
+      () => expect(computeLineClue(line('00000')), [0]),
+    );
+    test(
+      'full line is one run',
+      () => expect(computeLineClue(line('11111')), [5]),
+    );
     test('split runs', () => expect(computeLineClue(line('11011')), [2, 2]));
-    test('single cells', () => expect(computeLineClue(line('10101')), [1, 1, 1]));
+    test(
+      'single cells',
+      () => expect(computeLineClue(line('10101')), [1, 1, 1]),
+    );
     test('run at the end', () => expect(computeLineClue(line('00111')), [3]));
   });
 
@@ -71,11 +79,11 @@ void main() {
 
   group('Puzzle difficulty', () {
     Puzzle square(int n) => Puzzle(
-          id: 'x',
-          name: 'x',
-          creator: '',
-          solution: List.generate(n, (_) => List.filled(n, false)),
-        );
+      id: 'x',
+      name: 'x',
+      creator: '',
+      solution: List.generate(n, (_) => List.filled(n, false)),
+    );
 
     test('known sizes', () {
       expect(square(10).difficulty, 'Medium');
@@ -89,10 +97,9 @@ void main() {
 
   group('PuzzleManifest.parse', () {
     test('valid manifest', () {
-      final puzzles = PuzzleManifest.parse(manifest([
-        entry(),
-        entry(id: 'p2', name: 'Other'),
-      ]));
+      final puzzles = PuzzleManifest.parse(
+        manifest([entry(), entry(id: 'p2', name: 'Other')]),
+      );
       expect(puzzles.map((p) => p.id), ['p1', 'p2']);
       expect(puzzles.first.name, 'Test');
       expect(puzzles.first.creator, 'Matthew');
@@ -125,34 +132,68 @@ void main() {
     test('top level is not an object', () => rejects('[]', 'JSON object'));
     test('wrong version', () => rejects(manifest([], version: 2), 'version'));
     test('missing version', () => rejects('{"puzzles": []}', 'version'));
-    test('puzzles is not a list', () => rejects('{"version":1,"puzzles":{}}', 'list'));
-    test('puzzle is not an object', () => rejects('{"version":1,"puzzles":[1]}', 'object'));
-    test('missing id', () => rejects(manifest([entry()..remove('id')]), '"id"'));
+    test(
+      'puzzles is not a list',
+      () => rejects('{"version":1,"puzzles":{}}', 'list'),
+    );
+    test(
+      'puzzle is not an object',
+      () => rejects('{"version":1,"puzzles":[1]}', 'object'),
+    );
+    test(
+      'missing id',
+      () => rejects(manifest([entry()..remove('id')]), '"id"'),
+    );
     test('blank name', () => rejects(manifest([entry(name: '  ')]), '"name"'));
-    test('creator wrong type', () => rejects(manifest([entry(creator: 5)]), 'creator'));
-    test('missing solution', () => rejects(manifest([entry(solution: null)]), 'solution'));
-    test('empty solution', () => rejects(manifest([entry(solution: [])]), 'solution'));
+    test(
+      'creator wrong type',
+      () => rejects(manifest([entry(creator: 5)]), 'creator'),
+    );
+    test(
+      'missing solution',
+      () => rejects(manifest([entry(solution: null)]), 'solution'),
+    );
+    test(
+      'empty solution',
+      () => rejects(manifest([entry(solution: [])]), 'solution'),
+    );
     test('solution row not a string', () {
-      rejects(manifest([entry(solution: [1, 2])]), 'solution');
+      rejects(
+        manifest([
+          entry(solution: [1, 2]),
+        ]),
+        'solution',
+      );
     });
     test('row too short', () {
       rejects(
-        manifest([entry(solution: ['01010', '1111', '11111', '01110', '00100'])]),
+        manifest([
+          entry(solution: ['01010', '1111', '11111', '01110', '00100']),
+        ]),
         'row 1 has 4 cells',
       );
     });
     test('row too long', () {
       rejects(
-        manifest([entry(solution: ['010100', '11111', '11111', '01110', '00100'])]),
+        manifest([
+          entry(solution: ['010100', '11111', '11111', '01110', '00100']),
+        ]),
         'row 0 has 6 cells',
       );
     });
     test('grid is not square', () {
-      rejects(manifest([entry(solution: ['010', '111'])]), 'expected 2');
+      rejects(
+        manifest([
+          entry(solution: ['010', '111']),
+        ]),
+        'expected 2',
+      );
     });
     test('character other than 0 and 1', () {
       rejects(
-        manifest([entry(solution: ['01x10', '11111', '11111', '01110', '00100'])]),
+        manifest([
+          entry(solution: ['01x10', '11111', '11111', '01110', '00100']),
+        ]),
         'only 0 and 1',
       );
     });
@@ -164,7 +205,8 @@ void main() {
   group('bundled manifests', () {
     for (final size in ['5x5', '10x10', '15x15']) {
       test('$size manifest parses and matches its folder size', () {
-        final source = File('assets/puzzles/$size/puzzles.json').readAsStringSync();
+        final source = File('assets/puzzles/$size/puzzles.json')
+            .readAsStringSync();
         final puzzles = PuzzleManifest.parse(source);
         expect(puzzles, isNotEmpty);
         for (final p in puzzles) {

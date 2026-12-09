@@ -26,7 +26,10 @@ class AppDatabase {
   ///
   /// [path] defaults to the app's database folder. Tests pass
   /// [inMemoryDatabasePath] together with an ffi [factory].
-  static Future<AppDatabase> open({String? path, DatabaseFactory? factory}) async {
+  static Future<AppDatabase> open({
+    String? path,
+    DatabaseFactory? factory,
+  }) async {
     final f = factory ?? databaseFactory;
     final resolved = path ?? p.join(await f.getDatabasesPath(), fileName);
     final db = await f.openDatabase(
@@ -73,5 +76,9 @@ class AppDatabase {
 
   /// Placeholder for future schema migrations. Add one `if (oldVersion < n)`
   /// block per version bump.
-  static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {}
+  static Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {}
 }

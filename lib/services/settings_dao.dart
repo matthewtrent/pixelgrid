@@ -11,8 +11,12 @@ class SettingsDao {
   /// Temporary key used by the Settings placeholder until Task 8.
   static const placeholderToggle = 'placeholder_toggle';
 
+  /// Highlight wrong fills while playing. On by default.
+  static const showMistakes = 'show_mistakes';
+
   static const Map<String, String> defaults = {
     placeholderToggle: 'false',
+    showMistakes: 'true',
   };
 
   /// Returns the stored value, else the default, else null for unknown keys.
@@ -29,11 +33,10 @@ class SettingsDao {
   }
 
   Future<void> set(String key, String value) async {
-    await _db.insert(
-      'settings',
-      {'key': key, 'value': value},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('settings', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<bool> getBool(String key) async => (await get(key)) == 'true';
