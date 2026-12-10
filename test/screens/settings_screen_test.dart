@@ -2,6 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
+
+import '../helpers/fake_audio_backend.dart';
+
 import 'package:pixelgrid/models/puzzle.dart';
 import 'package:pixelgrid/providers/settings_provider.dart';
 import 'package:pixelgrid/services/app_database.dart';
@@ -50,7 +53,9 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester) async {
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await settle(tester);
     await tester.tap(find.text('Settings'));
     await settle(tester);
@@ -188,7 +193,11 @@ void main() {
     });
 
     await tester.pumpWidget(
-      PixelGridApp(database: database, settings: settings),
+      PixelGridApp(
+        audioBackend: FakeAudioBackend(),
+        database: database,
+        settings: settings,
+      ),
     );
     // No waiting: the very first frame already has the saved theme.
     expect(app(tester).themeMode, ThemeMode.dark);
@@ -208,7 +217,9 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await drain(tester);
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await settle(tester);
 
     expect(app(tester).themeMode, ThemeMode.dark);
@@ -228,7 +239,9 @@ void main() {
     tester,
   ) async {
     await openDb(tester);
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await settle(tester);
     await tester.tap(find.text('Play'));
     await settle(tester);

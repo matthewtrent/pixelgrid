@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/cell_state.dart';
+import '../models/game_sound.dart';
 import '../models/puzzle.dart';
 
 enum _Axis { horizontal, vertical }
@@ -79,6 +80,12 @@ class GameProvider extends ChangeNotifier {
   VoidCallback? onCheckpoint;
 
   static const checkpointEvery = 10;
+
+  /// Called when a stroke changes cells, and once when the puzzle is solved.
+  void Function(GameSound sound)? onSound;
+
+  GameSound get _strokeSound =>
+      _kind == CellState.marked ? GameSound.mark : GameSound.fill;
 
   // --- clock ----------------------------------------------------------------
 
@@ -184,6 +191,7 @@ class GameProvider extends ChangeNotifier {
     _target = _cells[row][col] == _kind ? CellState.empty : _kind;
     _set(row, col, _target);
     notifyListeners();
+    onSound?.call(_strokeSound);
   }
 
   void continueStroke(int row, int col) {
@@ -206,7 +214,10 @@ class GameProvider extends ChangeNotifier {
       }
       changed |= _paint(_lastRow, _lastCol);
     }
-    if (changed) notifyListeners();
+    if (changed) {
+      notifyListeners();
+      onSound?.call(_strokeSound);
+    }
   }
 
   /// Converts a fill stroke that has not left its first cell into a mark
@@ -223,6 +234,7 @@ class GameProvider extends ChangeNotifier {
         : CellState.marked;
     _set(_startRow, _startCol, _target);
     notifyListeners();
+    onSound?.call(GameSound.mark);
   }
 
   void endStroke() {
@@ -234,7 +246,11 @@ class GameProvider extends ChangeNotifier {
       pauseClock();
     }
     notifyListeners();
-    if (!_complete) onCheckpoint?.call();
+    if (_complete) {
+      onSound?.call(GameSound.win);
+    } else {
+      onCheckpoint?.call();
+    }
   }
 
   // --- helpers ----------------------------------------------------------------

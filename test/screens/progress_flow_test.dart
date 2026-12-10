@@ -2,6 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
+
+import '../helpers/fake_audio_backend.dart';
+
 import 'package:pixelgrid/models/cell_state.dart';
 import 'package:pixelgrid/models/puzzle.dart';
 import 'package:pixelgrid/models/puzzle_progress.dart';
@@ -60,7 +63,9 @@ void main() {
       ),
     ))!;
     addTearDown(() => tester.runAsync(database.close));
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await settle(tester);
   }
 
@@ -151,7 +156,9 @@ void main() {
     // A fresh widget tree reads everything back from the same database.
     await tester.pumpWidget(const SizedBox());
     await drain(tester);
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await settle(tester);
 
     expect(resumeButton(tester).onPressed, isNotNull);
@@ -283,7 +290,9 @@ void main() {
       ),
     );
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await settle(tester);
 
     await openSunFromHome(tester);

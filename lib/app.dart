@@ -6,6 +6,8 @@ import 'providers/puzzle_library_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/home_screen.dart';
 import 'services/app_database.dart';
+import 'services/audio_backend.dart';
+import 'services/audio_service.dart';
 import 'services/puzzle_repository.dart';
 import 'services/route_observer.dart';
 import 'theme/app_theme.dart';
@@ -16,6 +18,7 @@ class PixelGridApp extends StatelessWidget {
     required this.database,
     this.settings,
     this.repository,
+    this.audioBackend,
   });
 
   final AppDatabase database;
@@ -27,6 +30,9 @@ class PixelGridApp extends StatelessWidget {
 
   /// Defaults to the bundled-assets repository. Tests can pass a fake.
   final PuzzleRepository? repository;
+
+  /// Defaults to the real `audioplayers` backend. Tests pass a fake.
+  final AudioBackend? audioBackend;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +46,15 @@ class PixelGridApp extends StatelessWidget {
           ChangeNotifierProvider<SettingsProvider>(
             create: (_) => SettingsProvider(database.settings)..load(),
           ),
+        Provider<AudioService>(
+          // Created at launch, not on first use, so music starts on Home.
+          lazy: false,
+          create: (context) => AudioService(
+            audioBackend ?? AudioplayersBackend(),
+            context.read<SettingsProvider>(),
+          )..start(),
+          dispose: (_, audio) => audio.dispose(),
+        ),
         ChangeNotifierProvider<ProgressProvider>(
           create: (_) => ProgressProvider(database.progress)..load(),
         ),

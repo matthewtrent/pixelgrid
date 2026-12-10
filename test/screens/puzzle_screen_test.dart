@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
+
+import '../helpers/fake_audio_backend.dart';
+
 import 'package:pixelgrid/models/puzzle.dart';
 import 'package:pixelgrid/services/app_database.dart';
 import 'package:pixelgrid/widgets/game_board.dart';
@@ -48,7 +51,9 @@ void main() {
       ),
     ))!;
     addTearDown(() => tester.runAsync(database.close));
-    await tester.pumpWidget(PixelGridApp(database: database));
+    await tester.pumpWidget(
+      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+    );
     await tester.tap(find.text('Play'));
     await settle(tester);
     await tester.tap(find.text('Sun'));

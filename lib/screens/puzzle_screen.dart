@@ -8,6 +8,7 @@ import '../models/time_format.dart';
 import '../providers/game_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/audio_service.dart';
 import '../services/route_observer.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/game_board.dart';
@@ -63,6 +64,7 @@ class _PuzzleScreenState extends State<PuzzleScreen>
     _settings = context.read<SettingsProvider>();
     _game.showMistakes = _settings.showMistakes;
     _settings.addListener(_onSettingsChanged);
+    _game.onSound = context.read<AudioService>().play;
   }
 
   @override
