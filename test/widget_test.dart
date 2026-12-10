@@ -67,7 +67,7 @@ void main() {
 
   for (final entry in {
     'Stats': 'Total play time:',
-    'Settings': 'Placeholder toggle (temporary)',
+    'Settings': 'Highlight mistakes',
     'How to Play': 'How to play coming soon',
   }.entries) {
     testWidgets('${entry.key} opens and X returns to Home', (tester) async {
@@ -112,41 +112,6 @@ void main() {
     await tester.tap(find.byIcon(Icons.home));
     await settle(tester);
     expect(find.text('PixelGrid'), findsOneWidget);
-
-    await drain(tester);
-  });
-
-  testWidgets('Settings toggle is saved to the database', (tester) async {
-    await launch(tester);
-
-    await tester.tap(find.text('Settings'));
-    await settle(tester);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isFalse,
-    );
-
-    await tester.tap(find.byType(SwitchListTile));
-    await settle(tester);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isTrue,
-    );
-
-    final stored = await tester.runAsync(
-      () => database.settings.getBool('placeholder_toggle'),
-    );
-    expect(stored, isTrue);
-
-    // Reopening the screen reads the saved value back.
-    await tester.tap(find.byIcon(Icons.close));
-    await settle(tester);
-    await tester.tap(find.text('Settings'));
-    await settle(tester);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isTrue,
-    );
 
     await drain(tester);
   });

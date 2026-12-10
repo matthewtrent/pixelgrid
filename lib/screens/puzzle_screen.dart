@@ -7,8 +7,8 @@ import '../models/puzzle.dart';
 import '../models/time_format.dart';
 import '../providers/game_provider.dart';
 import '../providers/progress_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/route_observer.dart';
-import '../services/settings_dao.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/game_board.dart';
 
@@ -24,6 +24,7 @@ class PuzzleScreen extends StatefulWidget {
 class _PuzzleScreenState extends State<PuzzleScreen>
     with WidgetsBindingObserver, RouteAware {
   late final ProgressProvider _progress;
+  late final SettingsProvider _settings;
   late final GameProvider _game;
 
   /// Seconds of play already written to the database.
@@ -59,9 +60,9 @@ class _PuzzleScreenState extends State<PuzzleScreen>
     _game.addListener(_onGameChanged);
     WidgetsBinding.instance.addObserver(this);
     _game.resumeClock();
-    context.read<SettingsDao>().getBool(SettingsDao.showMistakes).then((value) {
-      if (mounted) _game.showMistakes = value;
-    });
+    _settings = context.read<SettingsProvider>();
+    _game.showMistakes = _settings.showMistakes;
+    _settings.addListener(_onSettingsChanged);
   }
 
   @override
@@ -74,8 +75,12 @@ class _PuzzleScreenState extends State<PuzzleScreen>
     }
   }
 
+  /// Settings can change while this screen is open (bottom bar > Settings).
+  void _onSettingsChanged() => _game.showMistakes = _settings.showMistakes;
+
   @override
   void dispose() {
+    _settings.removeListener(_onSettingsChanged);
     routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _game.removeListener(_onGameChanged);

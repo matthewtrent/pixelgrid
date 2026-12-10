@@ -76,8 +76,9 @@ void main() {
     tearDown(() => database.close());
 
     test('returns the default when there is no row', () async {
-      expect(await dao.get(SettingsDao.placeholderToggle), 'false');
-      expect(await dao.getBool(SettingsDao.placeholderToggle), isFalse);
+      expect(await dao.get(SettingsDao.themeMode), 'system');
+      expect(await dao.get(SettingsDao.musicVolume), '70');
+      expect(await dao.getBool(SettingsDao.musicEnabled), isTrue);
     });
 
     test('show_mistakes defaults to on', () async {
@@ -86,13 +87,22 @@ void main() {
       expect(await dao.getBool(SettingsDao.showMistakes), isFalse);
     });
 
+    test('getAll returns every default with stored values on top', () async {
+      await dao.set(SettingsDao.accentColor, 'teal');
+      await dao.set('unrelated_key', 'x');
+      final all = await dao.getAll();
+      expect(all.keys.toSet(), SettingsDao.defaults.keys.toSet());
+      expect(all[SettingsDao.accentColor], 'teal');
+      expect(all[SettingsDao.themeMode], 'system');
+    });
+
     test('returns null for an unknown key with no row', () async {
       expect(await dao.get('no_such_key'), isNull);
     });
 
     test('set then get returns the stored value', () async {
-      await dao.setBool(SettingsDao.placeholderToggle, true);
-      expect(await dao.getBool(SettingsDao.placeholderToggle), isTrue);
+      await dao.setBool(SettingsDao.musicEnabled, false);
+      expect(await dao.getBool(SettingsDao.musicEnabled), isFalse);
     });
 
     test('set overwrites an existing value', () async {
@@ -115,17 +125,14 @@ void main() {
       path: path,
       factory: databaseFactoryFfi,
     );
-    await first.settings.setBool(SettingsDao.placeholderToggle, true);
+    await first.settings.set(SettingsDao.themeMode, 'dark');
     await first.close();
 
     final second = await AppDatabase.open(
       path: path,
       factory: databaseFactoryFfi,
     );
-    expect(
-      await second.settings.getBool(SettingsDao.placeholderToggle),
-      isTrue,
-    );
+    expect(await second.settings.get(SettingsDao.themeMode), 'dark');
     await second.close();
   });
 }
