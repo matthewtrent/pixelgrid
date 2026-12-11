@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
 
 import '../helpers/fake_audio_backend.dart';
+import '../helpers/fake_http.dart';
 
 import 'package:pixelgrid/models/puzzle.dart';
 import 'package:pixelgrid/providers/settings_provider.dart';
@@ -54,7 +55,11 @@ void main() {
 
   Future<void> openSettings(WidgetTester tester) async {
     await tester.pumpWidget(
-      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+      PixelGridApp(
+        httpClient: emptyRemote(),
+        audioBackend: FakeAudioBackend(),
+        database: database,
+      ),
     );
     await settle(tester);
     await tester.tap(find.text('Settings'));
@@ -194,6 +199,7 @@ void main() {
 
     await tester.pumpWidget(
       PixelGridApp(
+        httpClient: emptyRemote(),
         audioBackend: FakeAudioBackend(),
         database: database,
         settings: settings,
@@ -218,7 +224,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await drain(tester);
     await tester.pumpWidget(
-      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+      PixelGridApp(
+        httpClient: emptyRemote(),
+        audioBackend: FakeAudioBackend(),
+        database: database,
+      ),
     );
     await settle(tester);
 
@@ -240,7 +250,11 @@ void main() {
   ) async {
     await openDb(tester);
     await tester.pumpWidget(
-      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+      PixelGridApp(
+        httpClient: emptyRemote(),
+        audioBackend: FakeAudioBackend(),
+        database: database,
+      ),
     );
     await settle(tester);
     await tester.tap(find.text('Play'));

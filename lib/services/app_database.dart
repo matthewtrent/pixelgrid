@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'progress_dao.dart';
+import 'puzzle_cache_dao.dart';
 import 'settings_dao.dart';
 
 /// Owns the SQLite connection for the whole app.
@@ -23,6 +24,7 @@ class AppDatabase {
 
   late final SettingsDao settings = SettingsDao(_db);
   late final ProgressDao progress = ProgressDao(_db);
+  late final PuzzleCacheDao puzzleCache = PuzzleCacheDao(_db);
 
   /// Opens (and creates, if needed) the database.
   ///

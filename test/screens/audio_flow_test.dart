@@ -9,6 +9,7 @@ import 'package:pixelgrid/widgets/game_board.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers/fake_audio_backend.dart';
+import '../helpers/fake_http.dart';
 
 /// Lets database work started by the app finish (see widget_test.dart).
 Future<void> drain(WidgetTester tester) async {
@@ -50,7 +51,11 @@ void main() {
     addTearDown(() => tester.runAsync(database.close));
     backend = FakeAudioBackend();
     await tester.pumpWidget(
-      PixelGridApp(database: database, audioBackend: backend),
+      PixelGridApp(
+        httpClient: emptyRemote(),
+        database: database,
+        audioBackend: backend,
+      ),
     );
     await settle(tester);
   }
@@ -102,6 +107,7 @@ void main() {
     backend = FakeAudioBackend();
     await tester.pumpWidget(
       PixelGridApp(
+        httpClient: emptyRemote(),
         database: database,
         settings: settings,
         audioBackend: backend,

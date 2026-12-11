@@ -35,6 +35,17 @@ class Puzzle {
     _ => sizeLabel,
   };
 
+  /// This puzzle as one manifest entry, the shape [PuzzleManifest] reads.
+  Map<String, Object> toJson() => {
+    'id': id,
+    'name': name,
+    'creator': creator,
+    'solution': [
+      for (final row in solution)
+        row.map((filled) => filled ? '1' : '0').join(),
+    ],
+  };
+
   /// Clues for each row, top to bottom.
   List<List<int>> get rowClues => computeRowClues(solution);
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
 
 import '../helpers/fake_audio_backend.dart';
+import '../helpers/fake_http.dart';
 
 import 'package:pixelgrid/models/puzzle.dart';
 import 'package:pixelgrid/services/app_database.dart';
@@ -52,7 +53,11 @@ void main() {
     ))!;
     addTearDown(() => tester.runAsync(database.close));
     await tester.pumpWidget(
-      PixelGridApp(audioBackend: FakeAudioBackend(), database: database),
+      PixelGridApp(
+        httpClient: emptyRemote(),
+        audioBackend: FakeAudioBackend(),
+        database: database,
+      ),
     );
     await tester.tap(find.text('Play'));
     await settle(tester);

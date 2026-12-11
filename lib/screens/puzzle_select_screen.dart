@@ -7,14 +7,35 @@ import '../providers/puzzle_library_provider.dart';
 import '../widgets/app_bottom_bar.dart';
 import 'puzzle_screen.dart';
 
-class PuzzleSelectScreen extends StatelessWidget {
+class PuzzleSelectScreen extends StatefulWidget {
   const PuzzleSelectScreen({super.key});
+
+  @override
+  State<PuzzleSelectScreen> createState() => _PuzzleSelectScreenState();
+}
+
+class _PuzzleSelectScreenState extends State<PuzzleSelectScreen> {
+  /// The error the user dismissed, so the banner stays hidden until a
+  /// different error (or the same one after a new attempt) comes in.
+  String? _dismissedError;
+  bool _wasRefreshing = false;
 
   @override
   Widget build(BuildContext context) {
     final library = context.watch<PuzzleLibraryProvider>();
+    // A new download attempt makes its result worth showing again.
+    if (library.isRefreshing && !_wasRefreshing) _dismissedError = null;
+    _wasRefreshing = library.isRefreshing;
     return Scaffold(
-      appBar: AppBar(title: const Text('Puzzle Select')),
+      appBar: AppBar(
+        title: const Text('Puzzle Select'),
+        bottom: library.isRefreshing && !library.isLoading
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(key: Key('remote-refreshing')),
+              )
+            : null,
+      ),
       body: _body(context, library),
       bottomNavigationBar: const AppBottomBar(),
     );
@@ -31,9 +52,19 @@ class PuzzleSelectScreen extends StatelessWidget {
     if (groups.isEmpty) {
       return const Center(child: Text('No puzzles available.'));
     }
-    return ListView(
+    final error = library.remoteError;
+    final showError = error != null && error != _dismissedError;
+    final list = ListView(
+      // Always scrollable, so pull-to-refresh works on a short list.
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
+        if (showError)
+          _RemoteErrorBanner(
+            message: error,
+            onRetry: library.isRefreshing ? null : library.refresh,
+            onDismiss: () => setState(() => _dismissedError = error),
+          ),
         for (final entry in groups.entries) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -61,6 +92,53 @@ class PuzzleSelectScreen extends StatelessWidget {
           const SizedBox(height: 24),
         ],
       ],
+    );
+    if (!library.hasRemote) return list;
+    return RefreshIndicator(onRefresh: library.refresh, child: list);
+  }
+}
+
+/// Shown above the list when downloading new puzzles failed. The puzzles
+/// already on the phone stay usable.
+class _RemoteErrorBanner extends StatelessWidget {
+  const _RemoteErrorBanner({
+    required this.message,
+    required this.onRetry,
+    required this.onDismiss,
+  });
+
+  final String message;
+  final VoidCallback? onRetry;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: const Key('remote-error'),
+      color: scheme.errorContainer,
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off, color: scheme.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                "Couldn't get new puzzles. $message",
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: onDismiss,
+              icon: Icon(Icons.close, color: scheme.onErrorContainer),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

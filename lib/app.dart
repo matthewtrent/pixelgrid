@@ -1,6 +1,8 @@
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'config.dart';
 import 'providers/progress_provider.dart';
 import 'providers/puzzle_library_provider.dart';
 import 'providers/settings_provider.dart';
@@ -19,6 +21,7 @@ class PixelGridApp extends StatelessWidget {
     this.settings,
     this.repository,
     this.audioBackend,
+    this.httpClient,
   });
 
   final AppDatabase database;
@@ -28,8 +31,13 @@ class PixelGridApp extends StatelessWidget {
   /// background (tests use this).
   final SettingsProvider? settings;
 
-  /// Defaults to the bundled-assets repository. Tests can pass a fake.
+  /// Defaults to bundled puzzles plus the remote manifest at
+  /// [remotePuzzlesUrl], cached in the database. Tests can pass a fake.
   final PuzzleRepository? repository;
+
+  /// Used for the remote manifest when [repository] is null. Defaults to a
+  /// real client. Tests pass a fake so they never touch the network.
+  final http.Client? httpClient;
 
   /// Defaults to the real `audioplayers` backend. Tests pass a fake.
   final AudioBackend? audioBackend;
@@ -60,10 +68,21 @@ class PixelGridApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<PuzzleLibraryProvider>(
           create: (_) =>
-              PuzzleLibraryProvider(repository ?? PuzzleRepository())..load(),
+              PuzzleLibraryProvider(repository ?? _defaultRepository())..load(),
         ),
       ],
       child: const _ThemedApp(),
+    );
+  }
+}
+
+extension on PixelGridApp {
+  PuzzleRepository _defaultRepository() {
+    final enabled = remotePuzzlesUrl.isNotEmpty;
+    return PuzzleRepository(
+      cache: database.puzzleCache,
+      remoteUrl: enabled ? Uri.parse(remotePuzzlesUrl) : null,
+      client: enabled ? (httpClient ?? http.Client()) : null,
     );
   }
 }
