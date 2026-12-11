@@ -79,24 +79,32 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              // Play is the main action, so it gets a row to itself. Sharing
+              // one row with Stats and Settings let those two take their
+              // natural width and squeezed Play to nothing on a narrow
+              // phone, or with large system fonts.
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => _open(context, const PuzzleSelectScreen()),
+                  child: const Text('Play'),
+                ),
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: [
-                  OutlinedButton(
-                    onPressed: () => _open(context, const StatsScreen()),
-                    child: const Text('Stats'),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () =>
-                          _open(context, const PuzzleSelectScreen()),
-                      child: const Text('Play'),
+                    child: OutlinedButton(
+                      onPressed: () => _open(context, const StatsScreen()),
+                      child: const Text('Stats'),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  OutlinedButton(
-                    onPressed: () => _open(context, const SettingsScreen()),
-                    child: const Text('Settings'),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _open(context, const SettingsScreen()),
+                      child: const Text('Settings'),
+                    ),
                   ),
                 ],
               ),

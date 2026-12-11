@@ -87,6 +87,104 @@ extension on PixelGridApp {
   }
 }
 
+/// Shown when the app cannot start at all, for example because the database
+/// could not be opened. Without this the failure would leave a blank screen.
+///
+/// The saved accent cannot be read in this state, so the default theme is
+/// used.
+class StartupErrorApp extends StatefulWidget {
+  const StartupErrorApp({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
+
+  /// The error, shown so a problem can be reported or recognised.
+  final String message;
+
+  /// Tries to start the app again. On success it replaces this app.
+  final Future<void> Function() onRetry;
+
+  @override
+  State<StartupErrorApp> createState() => _StartupErrorAppState();
+}
+
+class _StartupErrorAppState extends State<StartupErrorApp> {
+  bool _retrying = false;
+
+  Future<void> _retry() async {
+    setState(() => _retrying = true);
+    // A successful retry calls runApp and replaces this widget; a failed one
+    // puts a fresh error app in its place. Either way this state is gone, so
+    // there is nothing to set afterwards.
+    await widget.onRetry();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'PixelGrid',
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      home: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
+          return Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: scheme.error,
+                        semanticLabel: 'Error',
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'PixelGrid could not start',
+                        style: textTheme.headlineSmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'The saved puzzles and settings could not be opened. '
+                        'Trying again usually fixes it.',
+                        style: textTheme.bodyLarge,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        widget.message,
+                        key: const Key('startup-error-message'),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      FilledButton.icon(
+                        key: const Key('startup-retry'),
+                        onPressed: _retrying ? null : _retry,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(_retrying ? 'Trying…' : 'Try again'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _ThemedApp extends StatelessWidget {
   const _ThemedApp();
 

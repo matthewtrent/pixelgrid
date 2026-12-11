@@ -149,11 +149,25 @@ class _GameBoardState extends State<GameBoard> {
               onPointerMove: _move,
               onPointerUp: _up,
               onPointerCancel: _up,
-              child: CustomPaint(
-                painter: _BoardPainter(
-                  game: widget.game,
-                  geometry: geometry,
-                  scheme: scheme,
+              child: ListenableBuilder(
+                listenable: widget.game,
+                // The painter is passed as a child so it is not rebuilt on
+                // every notification; only the description is refreshed.
+                child: CustomPaint(
+                  painter: _BoardPainter(
+                    game: widget.game,
+                    geometry: geometry,
+                    scheme: scheme,
+                  ),
+                ),
+                builder: (context, child) => Semantics(
+                  container: true,
+                  label: _describeBoard(widget.game),
+                  hint: widget.game.isComplete
+                      ? null
+                      : 'Tap a square to fill it. Long press to mark it as '
+                            'empty.',
+                  child: child,
                 ),
               ),
             ),
@@ -162,6 +176,32 @@ class _GameBoardState extends State<GameBoard> {
       },
     );
   }
+}
+
+/// What a screen reader announces for the board. The grid is drawn on a
+/// canvas, so without this it would have no description at all.
+String _describeBoard(GameProvider game) {
+  final n = game.size;
+  var filled = 0;
+  var marked = 0;
+  var target = 0;
+  for (var r = 0; r < n; r++) {
+    for (var c = 0; c < n; c++) {
+      switch (game.cell(r, c)) {
+        case CellState.filled:
+          filled++;
+        case CellState.marked:
+          marked++;
+        case CellState.empty:
+          break;
+      }
+      if (game.puzzle.solution[r][c]) target++;
+    }
+  }
+  final size = '$n by $n';
+  if (game.isComplete) return 'Puzzle grid, $size. Solved.';
+  return 'Puzzle grid, $size. $filled of $target squares filled, '
+      '$marked marked as empty.';
 }
 
 class _BoardPainter extends CustomPainter {
@@ -239,6 +279,12 @@ class _BoardPainter extends CustomPainter {
       ..color = scheme.onSurfaceVariant
       ..strokeWidth = math.max(1.5, cell * 0.08)
       ..strokeCap = StrokeCap.round;
+    // A mistake also gets a slash, so the cue does not rely on colour alone
+    // and still reads for a colour-blind player.
+    final slash = Paint()
+      ..color = scheme.onError
+      ..strokeWidth = math.max(1.5, cell * 0.1)
+      ..strokeCap = StrokeCap.round;
 
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
@@ -252,10 +298,12 @@ class _BoardPainter extends CustomPainter {
           case CellState.empty:
             break;
           case CellState.filled:
-            canvas.drawRect(
-              rect.deflate(1),
-              game.isMistake(r, c) ? wrong : fill,
-            );
+            final mistake = game.isMistake(r, c);
+            canvas.drawRect(rect.deflate(1), mistake ? wrong : fill);
+            if (mistake) {
+              final inset = rect.deflate(cell * 0.3);
+              canvas.drawLine(inset.bottomLeft, inset.topRight, slash);
+            }
           case CellState.marked:
             final inset = rect.deflate(cell * 0.28);
             canvas.drawLine(inset.topLeft, inset.bottomRight, cross);

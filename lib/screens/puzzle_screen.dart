@@ -213,14 +213,30 @@ class _PuzzleScreenState extends State<PuzzleScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Flexible(
-                    child: Text(puzzle.name, style: textTheme.titleLarge),
-                  ),
-                  ListenableBuilder(
-                    listenable: _game,
-                    builder: (context, _) => Text(
-                      formatClock(_game.elapsedSeconds),
-                      key: const Key('puzzle-timer'),
+                    child: Text(
+                      puzzle.name,
                       style: textTheme.titleLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // The clock always reads h:mm:ss, which is wide at large
+                  // system font sizes. Scaling it down keeps every digit
+                  // readable instead of overflowing the row.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: ListenableBuilder(
+                        listenable: _game,
+                        builder: (context, _) => Text(
+                          formatClock(_game.elapsedSeconds),
+                          key: const Key('puzzle-timer'),
+                          style: textTheme.titleLarge,
+                          maxLines: 1,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -232,10 +248,18 @@ class _PuzzleScreenState extends State<PuzzleScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _ModeToggle(game: _game),
-                  Text(
-                    puzzle.creator.isEmpty
-                        ? 'Creator: unknown'
-                        : 'Creator: ${puzzle.creator}',
+                  const SizedBox(width: 12),
+                  // Flexible so a long creator name, or a large system font,
+                  // wraps instead of overflowing the row.
+                  Flexible(
+                    child: Text(
+                      puzzle.creator.isEmpty
+                          ? 'Creator: unknown'
+                          : 'Creator: ${puzzle.creator}',
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
