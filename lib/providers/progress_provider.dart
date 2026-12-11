@@ -34,6 +34,14 @@ class ProgressProvider extends ChangeNotifier {
   final DateTime Function() _clock;
 
   Map<String, PuzzleProgress> _byId = const {};
+  int _totalPlaySeconds = 0;
+
+  /// Seconds played across all puzzles, kept in step with the database.
+  int get totalPlaySeconds => _totalPlaySeconds;
+
+  void _addPlayed(int seconds) {
+    if (seconds > 0) _totalPlaySeconds += seconds;
+  }
 
   int _nowMs() => _clock().millisecondsSinceEpoch;
 
@@ -41,8 +49,10 @@ class ProgressProvider extends ChangeNotifier {
 
   Future<void> load() async {
     final rows = await _dao.all();
+    final total = await _dao.totalPlaySeconds();
     if (_disposed) return;
     _byId = {for (final row in rows) row.puzzleId: row};
+    _totalPlaySeconds = total;
     notifyListeners();
   }
 
@@ -88,6 +98,7 @@ class ProgressProvider extends ChangeNotifier {
     int playedSeconds = 0,
   }) {
     final now = _nowMs();
+    _addPlayed(playedSeconds);
     final existing = _byId[puzzleId];
     // A completed puzzle stays completed, as in the database.
     if (existing == null || existing.isInProgress) {
@@ -102,8 +113,8 @@ class ProgressProvider extends ChangeNotifier {
           lastPlayedAt: now,
         ),
       };
-      _notify();
     }
+    _notify();
     return _dao.saveInProgress(
       puzzleId: puzzleId,
       size: size,
@@ -121,6 +132,7 @@ class ProgressProvider extends ChangeNotifier {
     int playedSeconds = 0,
   }) {
     final now = _nowMs();
+    _addPlayed(playedSeconds);
     final previousBest = _byId[puzzleId]?.bestSeconds;
     final isNewBest = previousBest != null && elapsedSeconds < previousBest;
     final best = previousBest == null || elapsedSeconds < previousBest
@@ -155,5 +167,9 @@ class ProgressProvider extends ChangeNotifier {
   }
 
   /// Records play time that does not change a puzzle row.
-  Future<void> addPlayTime(int seconds) => _dao.addPlayTime(seconds);
+  Future<void> addPlayTime(int seconds) {
+    _addPlayed(seconds);
+    if (seconds > 0) _notify();
+    return _dao.addPlayTime(seconds);
+  }
 }

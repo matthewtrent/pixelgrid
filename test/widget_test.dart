@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelgrid/app.dart';
@@ -29,19 +30,14 @@ Future<void> frames(WidgetTester tester) async {
   }
 }
 
-/// sqflite_common_ffi runs on real isolates, so database work has to happen
-/// outside the fake-async zone that testWidgets uses.
 Future<void> settle(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    await tester.pump();
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    await tester.pump();
-  });
+  await drain(tester);
   await frames(tester);
 }
 
 void main() {
   setUpAll(sqfliteFfiInit);
+  setUp(rootBundle.clear);
 
   late AppDatabase database;
 
@@ -60,6 +56,7 @@ void main() {
         database: database,
       ),
     );
+    await settle(tester);
   }
 
   testWidgets('launches on Home with Resume disabled', (tester) async {
@@ -78,7 +75,7 @@ void main() {
   for (final entry in {
     'Stats': 'Total play time:',
     'Settings': 'Highlight mistakes',
-    'How to Play': 'How to play coming soon',
+    'How to Play': 'Reading the clues',
   }.entries) {
     testWidgets('${entry.key} opens and X returns to Home', (tester) async {
       await launch(tester);
