@@ -72,7 +72,11 @@ class BoardGeometry {
 /// The Nonogram grid with clues. Handles touch input:
 /// tap fills, long-press marks, drag paints a line.
 class GameBoard extends StatefulWidget {
-  const GameBoard({super.key, required this.game});
+  const GameBoard({
+    super.key,
+    required this.game,
+    this.crossOutCompletedClues = true,
+  });
 
   /// Key of the sized box that holds the board, for tests.
   static const boardKey = Key('game-board');
@@ -81,6 +85,11 @@ class GameBoard extends StatefulWidget {
   static const longPressDelay = Duration(milliseconds: 400);
 
   final GameProvider game;
+
+  /// Whether a finished line's clue is dimmed and struck through. Off for the
+  /// worked example in How to Play, which is already solved and whose clues
+  /// have to stay readable.
+  final bool crossOutCompletedClues;
 
   @override
   State<GameBoard> createState() => _GameBoardState();
@@ -158,11 +167,15 @@ class _GameBoardState extends State<GameBoard> {
                     game: widget.game,
                     geometry: geometry,
                     scheme: scheme,
+                    crossOutCompletedClues: widget.crossOutCompletedClues,
                   ),
                 ),
                 builder: (context, child) => Semantics(
                   container: true,
-                  label: _describeBoard(widget.game),
+                  label: _describeBoard(
+                    widget.game,
+                    crossOutCompletedClues: widget.crossOutCompletedClues,
+                  ),
                   hint: widget.game.isComplete
                       ? null
                       : 'Tap a square to fill it. Long press to mark it as '
@@ -180,7 +193,10 @@ class _GameBoardState extends State<GameBoard> {
 
 /// What a screen reader announces for the board. The grid is drawn on a
 /// canvas, so without this it would have no description at all.
-String _describeBoard(GameProvider game) {
+String _describeBoard(
+  GameProvider game, {
+  required bool crossOutCompletedClues,
+}) {
   final n = game.size;
   var filled = 0;
   var marked = 0;
@@ -200,54 +216,109 @@ String _describeBoard(GameProvider game) {
   }
   final size = '$n by $n';
   if (game.isComplete) return 'Puzzle grid, $size. Solved.';
+  // Only announced when it is also drawn, so the two agree.
+  final done = crossOutCompletedClues ? _describeFinishedLines(game) : null;
   return 'Puzzle grid, $size. $filled of $target squares filled, '
-      '$marked marked as empty.';
+      '$marked marked as empty.${done == null ? '' : ' $done'}';
 }
+
+/// How many lines have their clue crossed out, or null when none do. The
+/// cross-out is drawn, so without this a screen reader would miss it.
+String? _describeFinishedLines(GameProvider game) {
+  var rows = 0;
+  var columns = 0;
+  for (var i = 0; i < game.size; i++) {
+    if (game.isRowComplete(i)) rows++;
+    if (game.isColumnComplete(i)) columns++;
+  }
+  if (rows == 0 && columns == 0) return null;
+  final counted = [
+    if (rows > 0) '$rows ${rows == 1 ? 'row' : 'rows'}',
+    if (columns > 0) '$columns ${columns == 1 ? 'column' : 'columns'}',
+  ];
+  return '${counted.join(' and ')} complete.';
+}
+
+/// One clue number, laid out in both its pending and its finished form, with
+/// the line it belongs to so [_BoardPainter] can pick between them.
+typedef _Clue = ({
+  TextPainter pending,
+  TextPainter done,
+  Offset offset,
+  bool isRow,
+  int line,
+});
 
 class _BoardPainter extends CustomPainter {
   _BoardPainter({
     required this.game,
     required this.geometry,
     required this.scheme,
+    required this.crossOutCompletedClues,
   }) : super(repaint: game);
 
   final GameProvider game;
   final BoardGeometry geometry;
   final ColorScheme scheme;
+  final bool crossOutCompletedClues;
 
-  List<(TextPainter, Offset)>? _clues;
+  List<_Clue>? _clues;
 
-  List<(TextPainter, Offset)> _layoutClues() {
+  List<_Clue> _layoutClues() {
     final cell = geometry.cell;
     final origin = geometry.gridOrigin;
     final slot = BoardGeometry.clueSlot * cell;
-    final style = TextStyle(
-      color: scheme.onSurface,
-      fontSize: cell * 0.48,
-      fontWeight: FontWeight.w600,
+    final base = TextStyle(fontSize: cell * 0.48, fontWeight: FontWeight.w600);
+    final pendingStyle = base.copyWith(color: scheme.onSurface);
+    // A finished line is dimmed *and* struck through, so the cue does not
+    // rely on colour alone, the same reasoning as the slash on a mistake.
+    final doneStyle = base.copyWith(
+      color: scheme.onSurfaceVariant,
+      decoration: TextDecoration.lineThrough,
+      decorationColor: scheme.onSurfaceVariant,
+      decorationThickness: 2,
     );
 
-    (TextPainter, Size) label(int value) {
-      final painter = TextPainter(
-        text: TextSpan(text: '$value', style: style),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      return (painter, painter.size);
+    TextPainter layOut(int value, TextStyle style) => TextPainter(
+      text: TextSpan(text: '$value', style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final labels = <_Clue>[];
+    // Both variants of a number are laid out once, up front. A strikethrough
+    // does not change text metrics, so they share one offset and finishing a
+    // line never moves the clues around.
+    void add(
+      int value,
+      Offset center, {
+      required bool isRow,
+      required int line,
+    }) {
+      final pending = layOut(value, pendingStyle);
+      labels.add((
+        pending: pending,
+        done: layOut(value, doneStyle),
+        offset: center - Offset(pending.width / 2, pending.height / 2),
+        isRow: isRow,
+        line: line,
+      ));
     }
 
-    final labels = <(TextPainter, Offset)>[];
     final rows = game.puzzle.rowClues;
     for (var r = 0; r < rows.length; r++) {
       final clue = rows[r];
       for (var k = 0; k < clue.length; k++) {
         // The last number sits next to the grid.
         final fromGrid = clue.length - 1 - k;
-        final (painter, size) = label(clue[k]);
-        final center = Offset(
-          origin.dx - (fromGrid + 0.5) * slot,
-          origin.dy + (r + 0.5) * cell,
+        add(
+          clue[k],
+          Offset(
+            origin.dx - (fromGrid + 0.5) * slot,
+            origin.dy + (r + 0.5) * cell,
+          ),
+          isRow: true,
+          line: r,
         );
-        labels.add((painter, center - Offset(size.width / 2, size.height / 2)));
       }
     }
     final columns = game.puzzle.columnClues;
@@ -255,12 +326,15 @@ class _BoardPainter extends CustomPainter {
       final clue = columns[c];
       for (var k = 0; k < clue.length; k++) {
         final fromGrid = clue.length - 1 - k;
-        final (painter, size) = label(clue[k]);
-        final center = Offset(
-          origin.dx + (c + 0.5) * cell,
-          origin.dy - (fromGrid + 0.5) * slot,
+        add(
+          clue[k],
+          Offset(
+            origin.dx + (c + 0.5) * cell,
+            origin.dy - (fromGrid + 0.5) * slot,
+          ),
+          isRow: false,
+          line: c,
         );
-        labels.add((painter, center - Offset(size.width / 2, size.height / 2)));
       }
     }
     return labels;
@@ -334,8 +408,18 @@ class _BoardPainter extends CustomPainter {
       );
     }
 
-    for (final (painter, offset) in _clues ??= _layoutClues()) {
-      painter.paint(canvas, offset);
+    // Each line is checked once per frame, not once per clue number.
+    final rowDone = [
+      for (var r = 0; r < n; r++)
+        crossOutCompletedClues && game.isRowComplete(r),
+    ];
+    final columnDone = [
+      for (var c = 0; c < n; c++)
+        crossOutCompletedClues && game.isColumnComplete(c),
+    ];
+    for (final clue in _clues ??= _layoutClues()) {
+      final done = clue.isRow ? rowDone[clue.line] : columnDone[clue.line];
+      (done ? clue.done : clue.pending).paint(canvas, clue.offset);
     }
   }
 

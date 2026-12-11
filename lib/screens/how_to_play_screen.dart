@@ -77,11 +77,15 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
             child: SizedBox(
               width: 240,
               height: 240,
-              // Look but don't touch: this board is for reading only.
+              // Look but don't touch: this board is for reading only. Its
+              // lines are all finished, so the clues are left at full
+              // strength instead of crossed out, to keep them readable
+              // beside the text that explains them.
               child: IgnorePointer(
                 child: GameBoard(
                   key: const Key('how-to-play-example'),
                   game: _example,
+                  crossOutCompletedClues: false,
                 ),
               ),
             ),
@@ -126,7 +130,13 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
             'cover the middle 3 squares wherever it sits.',
           ),
           const _Bullet(
-            'Fill in a line\'s X marks as soon as its clue is complete.',
+            'A clue is crossed out once that line\'s filled runs match it. '
+            'The line fits the clue, which is not the same as being right, '
+            'so a crossed-out clue can come back.',
+          ),
+          const _Bullet(
+            'Fill in a line\'s X marks as soon as its clue is crossed out. '
+            'A "0" line is crossed out once every square in it has an X.',
           ),
           const _Bullet(
             'Wrong fills are shown in red. You can turn this off in '

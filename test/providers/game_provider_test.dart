@@ -306,6 +306,160 @@ void main() {
     );
   });
 
+  // Clues of the test puzzle:
+  //   rows    0:[3] 1:[1] 2:[0] 3:[1] 4:[1]
+  //   columns 0:[1] 1:[2] 2:[1] 3:[0] 4:[2]
+  group('line completion', () {
+    void fill(GameProvider g, int r, List<int> columns) {
+      for (final c in columns) {
+        tap(g, r, c);
+      }
+    }
+
+    test('a blank line is not complete', () {
+      for (var i = 0; i < 5; i++) {
+        expect(game.isRowComplete(i), isFalse, reason: 'row $i');
+        expect(game.isColumnComplete(i), isFalse, reason: 'column $i');
+      }
+    });
+
+    test('a run matching the clue completes the row', () {
+      fill(game, 0, [0, 1, 2]); // row 0 clue is [3]
+      expect(game.isRowComplete(0), isTrue);
+    });
+
+    test('a matching run in the wrong place still completes the row', () {
+      // The rule is a clue match, not a solution match: row 0's [3] is
+      // satisfied by any run of three, so a shifted run reads as done and
+      // only un-sticks when the player corrects it.
+      fill(game, 0, [2, 3, 4]);
+      expect(game.isRowComplete(0), isTrue);
+      expect(game.puzzle.solution[0][3], isFalse);
+    });
+
+    test('a partial run is not complete', () {
+      fill(game, 0, [0, 1]);
+      expect(game.isRowComplete(0), isFalse);
+    });
+
+    test('too long a run is not complete', () {
+      fill(game, 0, [0, 1, 2, 3]);
+      expect(game.isRowComplete(0), isFalse);
+    });
+
+    test('split runs are not complete when the clue is one run', () {
+      fill(game, 0, [0, 1, 3]); // [2, 1] against a clue of [3]
+      expect(game.isRowComplete(0), isFalse);
+    });
+
+    test('erasing a cell un-completes the row', () {
+      fill(game, 0, [0, 1, 2]);
+      expect(game.isRowComplete(0), isTrue);
+      tap(game, 0, 1); // erase the middle
+      expect(game.isRowComplete(0), isFalse);
+    });
+
+    test('X marks neither complete nor block a line with a clue', () {
+      game.markMode = true;
+      fill(game, 1, [0, 2, 3, 4]); // every cell row 1 leaves blank
+      game.markMode = false;
+      expect(game.isRowComplete(1), isFalse);
+      tap(game, 1, 1); // row 1 clue is [1]
+      expect(game.isRowComplete(1), isTrue);
+      expect(row(game, 1), [m, f, m, m, m]);
+    });
+
+    test('a zero clue needs every cell marked, not just left blank', () {
+      expect(game.isRowComplete(2), isFalse); // row 2 clue is [0]
+      game.markMode = true;
+      fill(game, 2, [0, 1, 2, 3]);
+      expect(game.isRowComplete(2), isFalse, reason: 'one cell still empty');
+      tap(game, 2, 4);
+      expect(game.isRowComplete(2), isTrue);
+    });
+
+    test('a zero clue un-completes when a mark is removed', () {
+      game.markMode = true;
+      fill(game, 2, [0, 1, 2, 3, 4]);
+      expect(game.isRowComplete(2), isTrue);
+      tap(game, 2, 0); // removes the mark
+      expect(game.isRowComplete(2), isFalse);
+    });
+
+    test('a filled cell never completes a zero clue', () {
+      game.markMode = true;
+      fill(game, 2, [0, 1, 2, 3]);
+      game.markMode = false;
+      tap(game, 2, 4);
+      expect(game.isRowComplete(2), isFalse);
+    });
+
+    test('columns match their own clues', () {
+      tap(game, 0, 0); // column 0 clue is [1]
+      expect(game.isColumnComplete(0), isTrue);
+      expect(game.isColumnComplete(1), isFalse);
+      tap(game, 1, 1); // column 1 clue is [2], one cell so far
+      expect(game.isColumnComplete(1), isFalse);
+      tap(game, 0, 1);
+      expect(game.isColumnComplete(1), isTrue);
+    });
+
+    test('a zero-clue column needs every cell marked', () {
+      expect(game.isColumnComplete(3), isFalse); // column 3 clue is [0]
+      game.markMode = true;
+      for (var r = 0; r < 5; r++) {
+        tap(game, r, 3);
+      }
+      expect(game.isColumnComplete(3), isTrue);
+    });
+
+    test('completion updates mid-stroke, before the stroke ends', () {
+      // Unlike win detection, the cue must follow the player's finger.
+      tap(game, 0, 0);
+      game.beginStroke(0, 1);
+      game.continueStroke(0, 2);
+      expect(game.isRowComplete(0), isTrue);
+      expect(game.isComplete, isFalse);
+      game.endStroke();
+    });
+
+    test('a restored grid reports its completed lines', () {
+      final restored = GameProvider(
+        puzzle(),
+        savedGrid: '["11100","00000","22222","00000","00000"]',
+      );
+      expect(restored.isRowComplete(0), isTrue);
+      expect(restored.isRowComplete(1), isFalse);
+      expect(restored.isRowComplete(2), isTrue);
+      expect(restored.isColumnComplete(0), isTrue);
+      expect(restored.isColumnComplete(1), isFalse);
+    });
+
+    test('a solved puzzle has every line complete', () {
+      for (var r = 0; r < 5; r++) {
+        for (var c = 0; c < 5; c++) {
+          if (game.puzzle.solution[r][c]) tap(game, r, c);
+        }
+      }
+      expect(game.isComplete, isTrue);
+      for (var i = 0; i < 5; i++) {
+        // Row 2 and column 3 are blank lines with no marks, so they stay
+        // open even though the picture is finished.
+        final blankLine = i == 2;
+        expect(
+          game.isRowComplete(i),
+          blankLine ? isFalse : isTrue,
+          reason: 'row $i',
+        );
+        expect(
+          game.isColumnComplete(i),
+          i == 3 ? isFalse : isTrue,
+          reason: 'column $i',
+        );
+      }
+    });
+  });
+
   test('notifies listeners when a cell changes', () {
     var count = 0;
     game.addListener(() => count++);

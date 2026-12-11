@@ -100,9 +100,21 @@ void main() {
         expect(find.text(control), findsOneWidget, reason: control);
       }
 
-      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      // Scroll by content, not by a fixed distance, so editing the copy
+      // above does not move this out of view.
+      await tester.scrollUntilVisible(
+        find.text('Tips'),
+        300,
+        scrollable: find.byType(Scrollable),
+      );
       await frames(tester);
       expect(find.text('Tips'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('5x5 is Easy'),
+        300,
+        scrollable: find.byType(Scrollable),
+      );
+      await frames(tester);
       expect(find.textContaining('5x5 is Easy'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close));

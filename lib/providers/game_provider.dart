@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/cell_state.dart';
+import '../models/clues.dart';
 import '../models/game_sound.dart';
 import '../models/puzzle.dart';
 
@@ -46,6 +47,11 @@ class GameProvider extends ChangeNotifier {
 
   final Puzzle puzzle;
   final List<List<CellState>> _cells;
+
+  // The puzzle recomputes its clues on every access, and completion is read
+  // once per line on every frame, so they are kept here.
+  late final List<List<int>> _rowClues = puzzle.rowClues;
+  late final List<List<int>> _columnClues = puzzle.columnClues;
 
   int get size => puzzle.size;
 
@@ -164,6 +170,33 @@ class GameProvider extends ChangeNotifier {
       _showMistakes &&
       _cells[row][col] == CellState.filled &&
       !puzzle.solution[row][col];
+
+  /// True when the runs of filled cells in [row] match its clue, so the clue
+  /// can be shown as done. Matching the clue is not proof of a correct line:
+  /// a single "1" matches wherever it sits, and such a line stops matching
+  /// again once the player corrects it.
+  bool isRowComplete(int row) => _lineDone([
+    for (var c = 0; c < size; c++) _cells[row][c],
+  ], _rowClues[row]);
+
+  /// The column counterpart of [isRowComplete].
+  bool isColumnComplete(int col) => _lineDone([
+    for (var r = 0; r < size; r++) _cells[r][col],
+  ], _columnClues[col]);
+
+  /// Whether [line] satisfies [clue]. X marks are ignored, as they are for
+  /// [isComplete], with one exception: a line the picture leaves empty
+  /// (clue `[0]`) counts only once every cell carries an X. Without that it
+  /// would be done before the player had touched it.
+  static bool _lineDone(List<CellState> line, List<int> clue) {
+    if (clue.length == 1 && clue.first == 0) {
+      return line.every((c) => c == CellState.marked);
+    }
+    return listEquals(
+      computeLineClue([for (final c in line) c == CellState.filled]),
+      clue,
+    );
+  }
 
   // --- stroke state ---------------------------------------------------------
 
