@@ -90,8 +90,15 @@ void main() {
   String timer(WidgetTester tester) =>
       tester.widget<Text>(find.byKey(const Key('puzzle-timer'))).data!;
 
-  OutlinedButton resumeButton(WidgetTester tester) => tester
-      .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Resume'));
+  /// Home's one start button, which continues an unfinished puzzle when
+  /// there is one and otherwise starts the next unsolved puzzle.
+  final startButton = find.byKey(const Key('quick-start'));
+
+  String startLabel(WidgetTester tester) => tester
+      .widget<Text>(
+        find.descendant(of: startButton, matching: find.byType(Text)),
+      )
+      .data!;
 
   testWidgets('the timer counts up while playing', (tester) async {
     await launch(tester);
@@ -105,11 +112,12 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('half-solve, leave, Resume restores grid and time', (
+  testWidgets('half-solve, leave, Continue restores grid and time', (
     tester,
   ) async {
     await launch(tester);
-    expect(resumeButton(tester).onPressed, isNull);
+    // Nothing to carry on with yet.
+    expect(startLabel(tester), startsWith('Quick start:'));
 
     await openSunFromHome(tester);
     await tester.tapAt(cell(tester, 0, 0));
@@ -129,9 +137,10 @@ void main() {
     expect(row.state, ProgressState.inProgress);
     expect(row.gridJson, '["12000","01000","00000","00000","00000"]');
 
-    // Resume is enabled and reopens the same puzzle with the same state.
-    expect(resumeButton(tester).onPressed, isNotNull);
-    await tester.tap(find.text('Resume'));
+    // The start button now offers to carry on with Sun, and reopens it with
+    // the same state.
+    expect(startLabel(tester), 'Continue: Sun (5x5)');
+    await tester.tap(startButton);
     await settle(tester);
 
     expect(find.text('Sun'), findsOneWidget);
@@ -170,8 +179,8 @@ void main() {
     );
     await settle(tester);
 
-    expect(resumeButton(tester).onPressed, isNotNull);
-    await tester.tap(find.text('Resume'));
+    expect(startLabel(tester), 'Continue: Sun (5x5)');
+    await tester.tap(startButton);
     await settle(tester);
     final game = tester.widget<GameBoard>(find.byType(GameBoard)).game;
     expect(game.cell(2, 0), CellState.filled);
@@ -212,10 +221,12 @@ void main() {
     final total = await tester.runAsync(database.progress.totalPlaySeconds);
     expect(total, 4);
 
-    // A completed puzzle is not offered by Resume.
+    // A completed puzzle is not offered again by the start button, which
+    // moves on to a puzzle that is still unsolved.
     await tester.tap(find.byIcon(Icons.home));
     await settle(tester);
-    expect(resumeButton(tester).onPressed, isNull);
+    expect(startLabel(tester), startsWith('Quick start:'));
+    expect(startLabel(tester), isNot(contains('Sun')));
   });
 
   testWidgets('a puzzle left in progress shows the in-progress badge', (
@@ -323,7 +334,10 @@ void main() {
     ))!;
     expect(row.state, ProgressState.completed);
     expect(row.bestSeconds, 30);
-    expect(resumeButton(tester).onPressed, isNull);
+    // Replaying a solved puzzle leaves nothing in progress, so the button
+    // goes back to offering a fresh start.
+    expect(startLabel(tester), startsWith('Quick start:'));
+    expect(startLabel(tester), isNot(contains('Sun')));
     // About 3 seconds; the clock can tick once more while leaving.
     expect(
       await tester.runAsync(database.progress.totalPlaySeconds),

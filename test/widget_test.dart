@@ -59,15 +59,19 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('launches on Home with Resume disabled', (tester) async {
+  testWidgets('launches on Home offering the first puzzle', (tester) async {
     await launch(tester);
 
     expect(find.text('PixelGrid'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
-    final resume = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, 'Resume'),
+    // Nothing has been played, so the single start button offers a fresh
+    // start rather than carrying anything on. There is no Resume button.
+    expect(find.text('Resume'), findsNothing);
+    final start = tester.widget<ButtonStyleButton>(
+      find.byKey(const Key('quick-start')),
     );
-    expect(resume.onPressed, isNull);
+    expect(start.onPressed, isNotNull);
+    expect(find.textContaining('Quick start:'), findsOneWidget);
 
     await drain(tester);
   });

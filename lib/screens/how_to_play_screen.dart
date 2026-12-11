@@ -133,8 +133,8 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
             'Settings for a harder game.',
           ),
           const _Bullet(
-            'Your progress and time are saved. Leave at any point and use '
-            'Resume on the home screen to carry on.',
+            'Your progress and time are saved. Leave at any point and the '
+            'Continue button on the home screen brings you back to it.',
           ),
           const SizedBox(height: 16),
           Text(

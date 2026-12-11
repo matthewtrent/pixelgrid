@@ -228,12 +228,44 @@ void main() {
       // About 65 seconds; the clock may tick once more while leaving.
       expect(text(tester, 'home-time'), anyOf('1:05', '1:06', '1:07'));
       expect(text(tester, 'home-solved'), 'Solved 0 of 5');
-      // The unfinished puzzle is offered by both Resume and Quick start.
-      final resume = tester.widget<OutlinedButton>(
-        find.widgetWithText(OutlinedButton, 'Resume'),
+      // The unfinished puzzle is now offered by the one start button, which
+      // says it will carry on rather than start over. Resume is gone.
+      expect(find.text('Resume'), findsNothing);
+      expect(quickStartLabel(tester), 'Continue: Mug (5x5)');
+      final startButton = tester.widget<ButtonStyleButton>(
+        find.byKey(const Key('quick-start')),
       );
-      expect(resume.onPressed, isNotNull);
-      expect(quickStartLabel(tester), 'Quick start: Mug (5x5)');
+      expect(startButton.onPressed, isNotNull);
+    });
+
+    testWidgets('the start button reopens the unfinished puzzle', (
+      tester,
+    ) async {
+      await openDb(tester);
+      await start(tester);
+
+      // Leave the second puzzle unfinished, so continuing it differs from
+      // starting the first one.
+      await tester.tap(find.text('Play'));
+      await settle(tester);
+      await tester.tap(find.text('Sun'));
+      await settle(tester);
+      final board = find.byKey(GameBoard.boardKey);
+      final game = tester.widget<GameBoard>(find.byType(GameBoard)).game;
+      final geometry = BoardGeometry.fit(game.puzzle, tester.getSize(board));
+      await tester.tapAt(tester.getTopLeft(board) + geometry.cellCenter(0, 0));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byIcon(Icons.home));
+      await settle(tester);
+
+      expect(quickStartLabel(tester), 'Continue: Sun (5x5)');
+      await tester.tap(find.byKey(const Key('quick-start')));
+      await settle(tester);
+      expect(find.text('Sun'), findsOneWidget);
+      expect(find.byKey(GameBoard.boardKey), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.home));
+      await settle(tester);
     });
   });
 
