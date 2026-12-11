@@ -63,7 +63,7 @@ void main() {
     await launch(tester);
 
     expect(find.text('PixelGrid'), findsOneWidget);
-    expect(find.text('Play'), findsOneWidget);
+    expect(find.text('Puzzles'), findsOneWidget);
     // Nothing has been played, so the single start button offers a fresh
     // start rather than carrying anything on. There is no Resume button.
     expect(find.text('Resume'), findsNothing);
@@ -94,12 +94,12 @@ void main() {
     });
   }
 
-  testWidgets('Play opens Puzzle Select and a puzzle; Home returns', (
+  testWidgets('Puzzles opens Puzzle Select and a puzzle; Home returns', (
     tester,
   ) async {
     await launch(tester);
 
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
     expect(find.text('Puzzle Select'), findsOneWidget);
     expect(find.text('5x5'), findsOneWidget);

@@ -246,7 +246,7 @@ void main() {
 
       // Leave the second puzzle unfinished, so continuing it differs from
       // starting the first one.
-      await tester.tap(find.text('Play'));
+      await tester.tap(find.text('Puzzles'));
       await settle(tester);
       await tester.tap(find.text('Sun'));
       await settle(tester);
@@ -310,8 +310,8 @@ void main() {
     await openDb(tester);
     await start(tester);
 
-    // Home -> Play -> a puzzle.
-    await tester.tap(find.text('Play'));
+    // Home -> Puzzles -> a puzzle.
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
     expect(find.text('Puzzle Select'), findsOneWidget);
     await tester.tap(find.text('Small Boat'));

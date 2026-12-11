@@ -257,7 +257,7 @@ class _SummaryCard extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => _open(context, const PuzzleSelectScreen()),
-                child: const Text('Play'),
+                child: const Text('Puzzles'),
               ),
             ),
             const SizedBox(height: 12),

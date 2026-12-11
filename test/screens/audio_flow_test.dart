@@ -61,7 +61,7 @@ void main() {
   }
 
   Future<void> openSun(WidgetTester tester) async {
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
     await tester.tap(find.text('Sun'));
     await settle(tester);

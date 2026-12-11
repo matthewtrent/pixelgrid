@@ -257,7 +257,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
     await tester.tap(find.text('Sun'));
     await settle(tester);

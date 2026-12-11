@@ -66,7 +66,7 @@ void main() {
     expect(find.byKey(const Key('home-stats-loading')), findsOneWidget);
     // Every route off Home is a button in the card, so they must be usable
     // even before the puzzle list arrives.
-    for (final label in ['Play', 'Stats', 'Settings', 'How to Play']) {
+    for (final label in ['Puzzles', 'Stats', 'Settings', 'How to Play']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 
@@ -83,7 +83,7 @@ void main() {
     expect(find.byKey(const Key('home-summary')), findsOneWidget);
     expect(find.byKey(const Key('home-stats-empty')), findsOneWidget);
     expect(find.text('No puzzles available.'), findsOneWidget);
-    for (final label in ['Play', 'Stats', 'Settings', 'How to Play']) {
+    for (final label in ['Puzzles', 'Stats', 'Settings', 'How to Play']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 
@@ -108,7 +108,7 @@ void main() {
       await drain(tester);
 
       final card = find.byKey(const Key('home-summary'));
-      final labels = ['Play', 'Stats', 'Settings', 'How to Play'];
+      final labels = ['Puzzles', 'Stats', 'Settings', 'How to Play'];
       for (final label in labels) {
         expect(
           find.descendant(of: card, matching: find.text(label)),
@@ -124,15 +124,16 @@ void main() {
         findsOneWidget,
       );
 
-      // Start, Play, then Stats and Settings sharing a row, then How to Play.
+      // Start, Puzzles, then Stats and Settings sharing a row, then How to
+      // Play.
       final startY = tester.getTopLeft(find.byKey(const Key('quick-start'))).dy;
-      final playY = tester.getTopLeft(find.text('Play')).dy;
+      final puzzlesY = tester.getTopLeft(find.text('Puzzles')).dy;
       final statsY = tester.getTopLeft(find.text('Stats')).dy;
       final settingsY = tester.getTopLeft(find.text('Settings')).dy;
       final howToY = tester.getTopLeft(find.text('How to Play')).dy;
 
-      expect(startY, lessThan(playY));
-      expect(playY, lessThan(statsY));
+      expect(startY, lessThan(puzzlesY));
+      expect(puzzlesY, lessThan(statsY));
       expect(statsY, settingsY);
       expect(statsY, lessThan(howToY));
       expect(

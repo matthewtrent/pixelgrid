@@ -56,7 +56,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
   }
 
@@ -170,7 +170,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
 
     expect(find.text('Cached r-1'), findsOneWidget);

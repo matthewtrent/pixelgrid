@@ -46,7 +46,8 @@ void main() {
 
   late AppDatabase database;
 
-  Future<void> openSun(WidgetTester tester) async {
+  /// Starts the app on an empty database, leaving it on Home.
+  Future<void> launch(WidgetTester tester) async {
     database = (await tester.runAsync(
       () => AppDatabase.open(
         path: inMemoryDatabasePath,
@@ -61,7 +62,11 @@ void main() {
         database: database,
       ),
     );
-    await tester.tap(find.text('Play'));
+  }
+
+  Future<void> openSun(WidgetTester tester) async {
+    await launch(tester);
+    await tester.tap(find.text('Puzzles'));
     await settle(tester);
     await tester.tap(find.text('Sun'));
     await settle(tester);
@@ -93,6 +98,31 @@ void main() {
     expect(find.text('Creator: Matthew'), findsOneWidget);
     expect(find.byKey(GameBoard.boardKey), findsOneWidget);
     expect(find.byKey(const Key('mode-toggle')), findsOneWidget);
+
+    await drain(tester);
+  });
+
+  testWidgets('the mode toggle and creator sit just below the board', (
+    tester,
+  ) async {
+    // A tall screen leaves slack under the board, which is exactly where a
+    // gap between the grid and the controls would open up.
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await openSun(tester);
+
+    final boardBottom = tester.getBottomLeft(find.byKey(GameBoard.boardKey)).dy;
+    final toggleTop = tester
+        .getTopLeft(find.byKey(const Key('mode-toggle')))
+        .dy;
+    final creatorTop = tester.getTopLeft(find.text('Creator: Matthew')).dy;
+
+    // 16 of that is the deliberate gap; the rest would be slack.
+    expect(toggleTop - boardBottom, inInclusiveRange(0, 32));
+    expect(creatorTop, greaterThan(boardBottom));
+    expect(creatorTop - boardBottom, lessThan(48));
 
     await drain(tester);
   });
@@ -162,6 +192,54 @@ void main() {
     await frames(tester);
 
     expect(find.text('Puzzle Select'), findsOneWidget);
+
+    await drain(tester);
+  });
+
+  testWidgets('Back to puzzles reaches Puzzle Select from a quick start', (
+    tester,
+  ) async {
+    // Mug from assets/puzzles/5x5/puzzles.json, the puzzle Home's start
+    // button offers on a fresh install.
+    final mug = Puzzle(
+      id: '5x5-001',
+      name: 'Mug',
+      creator: 'Matthew',
+      solution: [
+        for (final row in ['11100', '11111', '11101', '11111', '11100'])
+          [for (final ch in row.split('')) ch == '1'],
+      ],
+    );
+
+    await launch(tester);
+    await settle(tester);
+    // Opened straight from Home, so there is no Puzzle Select underneath
+    // for the dialog to pop back to.
+    await tester.tap(find.byKey(const Key('quick-start')));
+    await settle(tester);
+    expect(find.text('Mug'), findsOneWidget);
+
+    for (var r = 0; r < 5; r++) {
+      for (var c = 0; c < 5; c++) {
+        if (mug.solution[r][c]) {
+          await tester.tapAt(cellPosition(tester, mug, r, c));
+        }
+      }
+    }
+    await frames(tester);
+    expect(find.text('Puzzle complete!'), findsOneWidget);
+
+    await tester.tap(find.text('Back to puzzles'));
+    await settle(tester);
+
+    expect(find.text('Puzzle Select'), findsOneWidget);
+    expect(find.byKey(const Key('completed-5x5-001')), findsOneWidget);
+
+    // The solved puzzle was replaced rather than stacked on, so Android
+    // back leads to Home and not into the puzzle again.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('PixelGrid'), findsOneWidget);
 
     await drain(tester);
   });

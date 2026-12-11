@@ -12,11 +12,23 @@ import '../services/audio_service.dart';
 import '../services/route_observer.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/game_board.dart';
+import 'puzzle_select_screen.dart';
 
 class PuzzleScreen extends StatefulWidget {
-  const PuzzleScreen({super.key, required this.puzzle});
+  const PuzzleScreen({
+    super.key,
+    required this.puzzle,
+    this.openedFromList = false,
+  });
 
   final Puzzle puzzle;
+
+  /// True when Puzzle Select pushed this screen, so it is still underneath
+  /// and finishing can simply pop back to it. Home can also open a puzzle
+  /// directly, and then there is nothing to pop back to, so finishing
+  /// replaces this screen with Puzzle Select instead. Either way the player
+  /// ends up on the list rather than back on Home.
+  final bool openedFromList;
 
   @override
   State<PuzzleScreen> createState() => _PuzzleScreenState();
@@ -196,7 +208,19 @@ class _PuzzleScreenState extends State<PuzzleScreen>
         ],
       ),
     );
-    if (backToList == true && mounted) Navigator.of(context).pop();
+    if (backToList == true && mounted) _openPuzzleList();
+  }
+
+  /// Leaves a solved puzzle for Puzzle Select, whichever screen opened it.
+  void _openPuzzleList() {
+    final navigator = Navigator.of(context);
+    if (widget.openedFromList) {
+      navigator.pop();
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const PuzzleSelectScreen()),
+      );
+    }
   }
 
   @override
@@ -242,32 +266,81 @@ class _PuzzleScreenState extends State<PuzzleScreen>
                 ],
               ),
               const SizedBox(height: 16),
-              Expanded(child: GameBoard(game: _game)),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _ModeToggle(game: _game),
-                  const SizedBox(width: 12),
-                  // Flexible so a long creator name, or a large system font,
-                  // wraps instead of overflowing the row.
-                  Flexible(
-                    child: Text(
-                      puzzle.creator.isEmpty
-                          ? 'Creator: unknown'
-                          : 'Creator: ${puzzle.creator}',
-                      textAlign: TextAlign.end,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+              // The board and its controls are one block: _FittedBoard is
+              // no taller than the grid it draws, so the controls sit
+              // against the bottom edge of the grid instead of being pushed
+              // down to the bottom bar. Whatever height is left over is
+              // split above and below the block.
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(child: _FittedBoard(game: _game)),
+                    const SizedBox(height: 16),
+                    _BoardControls(game: _game, puzzle: puzzle),
+                  ],
+                ),
               ),
             ],
           ),
         ),
       ),
       bottomNavigationBar: const AppBottomBar(),
+    );
+  }
+}
+
+/// The board, no taller than the grid it draws.
+///
+/// [GameBoard] centres itself in whatever height it is given, so on its own
+/// it would leave the controls stranded at the bottom of the screen. Asking
+/// [BoardGeometry] for the height the board will actually take, and giving
+/// [GameBoard] exactly that, removes the slack inside it and lets the
+/// controls sit against the grid. The fit is pure maths on the same
+/// constraints [GameBoard] sees, so both arrive at the same cell size.
+class _FittedBoard extends StatelessWidget {
+  const _FittedBoard({required this.game});
+
+  final GameProvider game;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        height: BoardGeometry.fit(game.puzzle, constraints.biggest).size.height,
+        child: GameBoard(game: game),
+      ),
+    );
+  }
+}
+
+/// The mode toggle and the puzzle's creator, shown directly under the board.
+class _BoardControls extends StatelessWidget {
+  const _BoardControls({required this.game, required this.puzzle});
+
+  final GameProvider game;
+  final Puzzle puzzle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _ModeToggle(game: game),
+        const SizedBox(width: 12),
+        // Flexible so a long creator name, or a large system font, wraps
+        // instead of overflowing the row.
+        Flexible(
+          child: Text(
+            puzzle.creator.isEmpty
+                ? 'Creator: unknown'
+                : 'Creator: ${puzzle.creator}',
+            textAlign: TextAlign.end,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

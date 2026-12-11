@@ -164,7 +164,9 @@ class _PuzzleTile extends StatelessWidget {
     final inProgress = progress.isInProgress(puzzle.id);
     return InkWell(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => PuzzleScreen(puzzle: puzzle)),
+        MaterialPageRoute<void>(
+          builder: (_) => PuzzleScreen(puzzle: puzzle, openedFromList: true),
+        ),
       ),
       child: SizedBox(
         width: 88,
